@@ -1,37 +1,37 @@
-import { motion } from 'framer-motion';
-import { Sun, Moon, Menu, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
+import { useState } from 'react';
 import { Theme } from '../types';
-import { Button } from './Button';
+import { Logo } from './Logo';
 
 interface NavbarProps {
   theme: Theme;
   toggleTheme: () => void;
 }
 
-export const Navbar = ({ theme, toggleTheme }: NavbarProps) => {
+export const Navbar = ({ }: NavbarProps) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    setIsScrolled(latest > 20);
+  });
 
   const navLinks = [
-    { name: 'Products', href: '#products' },
-    { name: 'Docs', href: '#docs' },
+    { name: 'Features', href: '#features' },
+    { name: 'How it Works', href: '#how-it-works' },
     { name: 'Pricing', href: '#pricing' },
-    { name: 'Support', href: '#support' }
+    { name: 'Download', href: '#download' }
   ];
 
   const scrollToSection = (href: string) => {
     const element = document.querySelector(href);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
+      setActiveSection(href);
       setIsMobileMenuOpen(false);
     }
   };
@@ -43,95 +43,95 @@ export const Navbar = ({ theme, toggleTheme }: NavbarProps) => {
       transition={{ duration: 0.5 }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? 'bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg shadow-lg'
+          ? 'bg-slate-950/80 backdrop-blur-md border-b border-slate-800/50'
           : 'bg-transparent'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-2">
-            <motion.div
-              whileHover={{ rotate: 360 }}
-              transition={{ duration: 0.5 }}
-              className="text-2xl"
-            >
-              ✨
-            </motion.div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+        <div className="flex items-center justify-between h-20">
+          {/* Logo */}
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <Logo className="w-12 h-8" />
+            <span className="text-2xl font-bold bg-gradient-to-r from-primary-light to-primary-dark bg-clip-text text-transparent">
               Aura
             </span>
           </div>
 
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <button
-                key={link.name}
-                onClick={() => scrollToSection(link.href)}
-                className="text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors font-medium"
-              >
-                {link.name}
-              </button>
-            ))}
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex items-center gap-1">
+            <div className="flex items-center bg-slate-900/50 rounded-full p-1 border border-slate-800/50 backdrop-blur-sm">
+              {navLinks.map((link) => (
+                <button
+                  key={link.name}
+                  onClick={() => scrollToSection(link.href)}
+                  onMouseEnter={() => setActiveSection(link.href)}
+                  className={`relative px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                    activeSection === link.href ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {activeSection === link.href && (
+                    <motion.div
+                      layoutId="activeTab"
+                      className="absolute inset-0 bg-slate-800 rounded-full"
+                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                    />
+                  )}
+                  <span className="relative z-10">{link.name}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
+          {/* Actions */}
           <div className="hidden md:flex items-center gap-4">
             <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={toggleTheme}
-              className="p-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => scrollToSection('#download')}
+              className="relative group px-6 py-2.5 rounded-full font-semibold text-white bg-gradient-to-r from-primary-dark to-primary hover:from-primary hover:to-primary-light transition-all shadow-lg shadow-primary-dark/20"
             >
-              {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+              <span className="relative z-10">Get Started</span>
+              <div className="absolute inset-0 rounded-full bg-white/20 blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
             </motion.button>
-            <Button variant="primary" size="sm" onClick={() => scrollToSection('#download')}>
-              Download
-            </Button>
           </div>
 
-          <div className="md:hidden flex items-center gap-2">
-            <motion.button
-              whileHover={{ scale: 1.1 }}
+          {/* Mobile Menu Button */}
+          <div className="md:hidden flex items-center gap-4">
+             <motion.button
               whileTap={{ scale: 0.9 }}
-              onClick={toggleTheme}
-              className="p-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-            >
-              {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
-            </motion.button>
-            <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 text-slate-700 dark:text-slate-300"
+              className="p-2 text-slate-300 hover:text-white"
             >
               {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>
 
+      {/* Mobile Menu */}
       {isMobileMenuOpen && (
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
-          className="md:hidden bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700"
+          className="md:hidden bg-slate-950 border-t border-slate-800"
         >
-          <div className="px-4 py-4 space-y-3">
+          <div className="px-4 py-6 space-y-4">
             {navLinks.map((link) => (
               <button
                 key={link.name}
                 onClick={() => scrollToSection(link.href)}
-                className="block w-full text-left px-4 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                className="block w-full text-left px-4 py-3 text-slate-300 hover:bg-slate-900 rounded-xl transition-colors font-medium"
               >
                 {link.name}
               </button>
             ))}
-            <Button
-              variant="primary"
-              size="sm"
-              className="w-full"
+            <button
               onClick={() => scrollToSection('#download')}
+              className="w-full bg-gradient-to-r from-primary-dark to-primary text-white py-3 rounded-xl font-bold shadow-lg"
             >
-              Download
-            </Button>
+              Get Started
+            </button>
           </div>
         </motion.div>
       )}

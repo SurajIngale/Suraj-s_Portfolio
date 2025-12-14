@@ -4,6 +4,16 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      colors: {
+        primary: {
+          DEFAULT: '#008A7F',
+          dark: '#006D64',
+          light: '#4DB6AC',
+        },
+        accent: {
+          DEFAULT: '#FF8A65',
+        }
+      },
       animation: {
         'gradient': 'gradient 8s linear infinite',
       },

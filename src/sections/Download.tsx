@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { DownloadCard } from '../components/DownloadCard';
 import { Platform } from '../types';
-import { Download as DownloadIcon } from 'lucide-react';
+import { Download as DownloadIcon, Monitor } from 'lucide-react';
 import { useRef } from 'react';
 
 export const Download = () => {
@@ -12,6 +12,7 @@ export const Download = () => {
   });
 
   const y = useTransform(scrollYProgress, [0, 1], [-50, 50]);
+  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
 
   const platforms: Platform[] = [
     {
@@ -44,50 +45,49 @@ export const Download = () => {
   ];
 
   return (
-    <section id="download" ref={sectionRef} className="py-24 bg-gradient-to-b from-white via-slate-50 to-white dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 relative overflow-hidden">
-      <motion.div
+    <section id="download" ref={sectionRef} className="py-32 bg-slate-950 relative overflow-hidden">
+      {/* Background Elements */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-950 to-slate-950 pointer-events-none" />
+      
+      <motion.div 
         style={{ y }}
-        className="absolute top-20 left-1/2 transform -translate-x-1/2 w-96 h-96 bg-gradient-to-br from-blue-400/10 to-cyan-400/10 dark:from-blue-600/5 dark:to-cyan-600/5 rounded-full blur-3xl pointer-events-none"
+        className="absolute top-20 left-1/2 transform -translate-x-1/2 w-[800px] h-[800px] bg-primary/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen"
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          style={{ opacity }}
           className="text-center mb-20"
         >
           <motion.div
-            initial={{ scale: 0 }}
-            whileInView={{ scale: 1 }}
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="inline-block mb-4"
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900/50 backdrop-blur-md rounded-full mb-8 border border-slate-800 shadow-lg"
           >
-            <span className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 dark:from-blue-900/30 dark:to-cyan-900/30 rounded-full text-sm font-semibold text-blue-600 dark:text-cyan-400 border border-blue-200/50 dark:border-blue-800/50">
-              <DownloadIcon size={16} />
-              Ready to Install
-            </span>
+            <DownloadIcon size={14} className="text-primary-light" />
+            <span className="text-sm font-medium text-slate-300">Ready to Install</span>
           </motion.div>
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 dark:text-white mb-6">
+          
+          <h2 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white mb-8 tracking-tight">
             Download
             <br />
-            <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-primary-light to-primary-dark bg-clip-text text-transparent">
               Aura Today
             </span>
           </h2>
-          <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed">
-            Available for all major platforms. Choose your operating system and start experiencing the future of desktop assistance.
+          <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed font-light">
+            Experience the next generation of voice AI. Optimized for performance and privacy on all major platforms.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-24">
           {platforms.map((platform, index) => (
             <motion.div
               key={platform.id}
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{
                 duration: 0.6,
@@ -101,73 +101,52 @@ export const Download = () => {
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.5 }}
-          className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/50 dark:to-slate-900/50 backdrop-blur-sm rounded-2xl p-8 sm:p-12 text-center border border-slate-200/50 dark:border-slate-700/50 shadow-xl"
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/40 backdrop-blur-md p-8 sm:p-12"
         >
-          <h3 className="text-3xl font-bold text-slate-900 dark:text-white mb-8">
+          <div className="absolute inset-0 bg-gradient-to-br from-primary-dark/5 via-transparent to-primary/5" />
+          
+          <h3 className="text-2xl font-bold text-white mb-10 text-center relative z-10">
             System Requirements
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left max-w-4xl mx-auto">
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 relative z-10">
             {[
               {
+                icon: <Monitor className="text-primary-light" size={24} />,
                 name: 'Windows',
-                requirements: [
-                  'Windows 10 or later (64-bit)',
-                  '4GB RAM minimum',
-                  '200MB free disk space',
-                  'Microphone required'
-                ]
+                requirements: ['Windows 10/11 (64-bit)', '4GB RAM', '200MB Disk Space']
               },
               {
+                icon: <Monitor className="text-primary-light" size={24} />,
                 name: 'macOS',
-                requirements: [
-                  'macOS 11 Big Sur or later',
-                  '4GB RAM minimum',
-                  '200MB free disk space',
-                  'Microphone required'
-                ]
+                requirements: ['macOS 11 Big Sur+', '4GB RAM', '200MB Disk Space']
               },
               {
+                icon: <Monitor className="text-indigo-400" size={24} />,
                 name: 'Linux',
-                requirements: [
-                  'Ubuntu 20.04+ / Fedora 34+',
-                  '4GB RAM minimum',
-                  '200MB free disk space',
-                  'Microphone required'
-                ]
+                requirements: ['Ubuntu 20.04+ / Fedora 34+', '4GB RAM', '200MB Disk Space']
               }
-            ].map((platform, index) => (
-              <motion.div
-                key={platform.name}
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.6 + index * 0.1 }}
-                className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-md"
-              >
-                <h4 className="font-bold text-lg text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600" />
-                  {platform.name}
-                </h4>
-                <ul className="text-sm text-slate-600 dark:text-slate-300 space-y-2">
+            ].map((platform) => (
+              <div key={platform.name} className="space-y-4">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2 rounded-lg bg-slate-800/50 border border-slate-700">
+                    {platform.icon}
+                  </div>
+                  <h4 className="font-bold text-lg text-slate-200">{platform.name}</h4>
+                </div>
+                <ul className="space-y-3">
                   {platform.requirements.map((req, idx) => (
-                    <motion.li
-                      key={idx}
-                      initial={{ opacity: 0 }}
-                      whileInView={{ opacity: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.7 + index * 0.1 + idx * 0.05 }}
-                      className="flex items-start"
-                    >
-                      <span className="mr-2">•</span>
-                      <span>{req}</span>
-                    </motion.li>
+                    <li key={idx} className="flex items-start gap-3 text-sm text-slate-400">
+                      <div className="mt-1 w-1.5 h-1.5 rounded-full bg-slate-600" />
+                      {req}
+                    </li>
                   ))}
                 </ul>
-              </motion.div>
+              </div>
             ))}
           </div>
         </motion.div>

@@ -1,5 +1,5 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Download as DownloadIcon, Settings, Mic, ArrowRight } from 'lucide-react';
+import { motion, useScroll, useTransform, useSpring, useMotionTemplate } from 'framer-motion';
+import { Download, Settings, Mic, ArrowRight, Sparkles } from 'lucide-react';
 import { Step } from '../types';
 import { useRef } from 'react';
 
@@ -11,166 +11,90 @@ export const HowItWorks = () => {
   });
 
   const y = useTransform(scrollYProgress, [0, 1], [-50, 50]);
+  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
 
   const steps: Step[] = [
     {
       id: '1',
       number: 1,
       title: 'Download & Install',
-      description: 'Download Aura for your operating system and run the installer. Setup takes less than 2 minutes with our streamlined installation process.'
+      description: 'Get Aura for your OS. Our streamlined installer sets up the local AI engine in minutes.'
     },
     {
       id: '2',
       number: 2,
-      title: 'Configure Preferences',
-      description: 'Customize Aura to match your workflow. Set your preferred wake word, choose your language, and configure integrations with your favorite apps.'
+      title: 'Personalize',
+      description: 'Choose your wake word, voice, and connect your favorite apps for a tailored experience.'
     },
     {
       id: '3',
       number: 3,
-      title: 'Start Talking',
-      description: 'Simply speak your commands naturally. Aura will instantly respond and execute tasks, making your desktop experience seamless and efficient.'
+      title: 'Just Speak',
+      description: 'Start controlling your digital world naturally. No complex commands, just conversation.'
     }
   ];
 
   const getIcon = (number: number) => {
     const icons = [
-      <DownloadIcon size={32} key="download" />,
-      <Settings size={32} key="settings" />,
-      <Mic size={32} key="mic" />
+      <Download size={28} key="download" />,
+      <Settings size={28} key="settings" />,
+      <Mic size={28} key="mic" />
     ];
     return icons[number - 1];
   };
 
   return (
-    <section id="docs" ref={sectionRef} className="py-24 bg-gradient-to-b from-slate-50 via-white to-slate-50 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 relative overflow-hidden">
-      <motion.div
+    <section id="how-it-works" ref={sectionRef} className="py-32 bg-slate-950 relative overflow-hidden">
+      {/* Background Elements */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-900/20 via-slate-950 to-slate-950 pointer-events-none" />
+      
+      <motion.div 
         style={{ y }}
-        className="absolute top-1/2 left-0 w-96 h-96 bg-gradient-to-br from-cyan-400/10 to-blue-400/10 dark:from-cyan-600/5 dark:to-blue-600/5 rounded-full blur-3xl pointer-events-none"
+        className="absolute top-1/2 left-0 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none mix-blend-screen"
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center mb-20"
+          style={{ opacity }}
+          className="text-center mb-24"
         >
           <motion.div
-            initial={{ scale: 0 }}
-            whileInView={{ scale: 1 }}
+            initial={{ opacity: 0, scale: 0.9 }}
+            whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="inline-block mb-4"
+            transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900/50 backdrop-blur-md rounded-full mb-8 border border-slate-800 shadow-lg"
           >
-            <span className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-100 to-cyan-100 dark:from-blue-900/30 dark:to-cyan-900/30 rounded-full text-sm font-semibold text-blue-600 dark:text-cyan-400 border border-blue-200/50 dark:border-blue-800/50">
-              <Settings size={16} />
-              Simple Setup
-            </span>
+            <Settings size={14} className="text-indigo-400" />
+            <span className="text-sm font-medium text-slate-300">Seamless Integration</span>
           </motion.div>
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 dark:text-white mb-6">
-            Get Started in
+          
+          <h2 className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white mb-8 tracking-tight">
+            Up and Running in
             <br />
-            <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-              Three Easy Steps
+            <span className="bg-gradient-to-r from-primary-dark to-primary-light bg-clip-text text-transparent">
+              Minutes
             </span>
           </h2>
-          <p className="text-xl text-slate-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed">
-            Get started with Aura in three simple steps. No technical expertise required.
+          <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed font-light">
+            We've made the complex simple. Aura installs locally and configures itself to your hardware automatically.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-          <svg className="hidden md:block absolute top-1/2 left-[16.66%] right-[16.66%] transform -translate-y-1/2 z-0" height="2" style={{ width: 'calc(66.66% + 32px)' }}>
-            <defs>
-              <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgb(37, 99, 235)" />
-                <stop offset="50%" stopColor="rgb(8, 145, 178)" />
-                <stop offset="100%" stopColor="rgb(37, 99, 235)" />
-              </linearGradient>
-            </defs>
-            <motion.line
-              x1="0"
-              y1="1"
-              x2="100%"
-              y2="1"
-              stroke="url(#lineGradient)"
-              strokeWidth="2"
-              initial={{ pathLength: 0 }}
-              whileInView={{ pathLength: 1 }}
+        <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
+           {/* Connecting Line (Desktop) */}
+          <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 bg-slate-800 z-0">
+            <motion.div 
+              className="h-full bg-gradient-to-r from-primary-dark via-primary to-primary-dark"
+              initial={{ scaleX: 0, originX: 0 }}
+              whileInView={{ scaleX: 1 }}
               viewport={{ once: true }}
-              transition={{ duration: 1.5, ease: "easeInOut" }}
+              transition={{ duration: 1.5, delay: 0.5, ease: "easeInOut" }}
             />
-          </svg>
+          </div>
 
           {steps.map((step, index) => (
-            <motion.div
-              key={step.id}
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{
-                duration: 0.6,
-                delay: index * 0.2,
-                ease: [0.22, 1, 0.36, 1]
-              }}
-              className="relative z-10"
-            >
-              <motion.div
-                className="bg-white dark:bg-slate-900 rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200/50 dark:border-slate-700/50 group h-full"
-                whileHover={{ y: -8 }}
-              >
-                <div className="flex flex-col items-center text-center h-full">
-                  <motion.div
-                    whileHover={{ scale: 1.1, rotate: 360 }}
-                    transition={{ duration: 0.5 }}
-                    className="relative mb-6"
-                  >
-                    <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-600 flex items-center justify-center text-white shadow-xl group-hover:shadow-2xl transition-shadow">
-                      {getIcon(step.number)}
-                    </div>
-                    <motion.div
-                      className="absolute -top-2 -right-2 w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center text-white font-bold text-sm shadow-lg"
-                      animate={{
-                        scale: [1, 1.1, 1],
-                      }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                        delay: index * 0.3
-                      }}
-                    >
-                      {step.number}
-                    </motion.div>
-                  </motion.div>
-
-                  <div className="absolute top-8 right-8 text-8xl font-bold text-slate-50 dark:text-slate-800/50 opacity-50">
-                    {step.number}
-                  </div>
-
-                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-4 relative z-10">
-                    {step.title}
-                  </h3>
-                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed flex-1">
-                    {step.description}
-                  </p>
-
-                  {index < steps.length - 1 && (
-                    <motion.div
-                      className="mt-6 flex items-center gap-2 text-blue-600 dark:text-cyan-400"
-                      animate={{ x: [0, 5, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      <span className="text-sm font-semibold">Next</span>
-                      <ArrowRight size={16} />
-                    </motion.div>
-                  )}
-                </div>
-
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/5 via-transparent to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              </motion.div>
-            </motion.div>
+            <StepCard key={step.id} step={step} index={index} getIcon={getIcon} />
           ))}
         </div>
 
@@ -179,19 +103,77 @@ export const HowItWorks = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.8 }}
-          className="mt-16 text-center"
+          className="mt-20 text-center"
         >
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all"
+            className="group relative inline-flex items-center gap-3 px-8 py-4 bg-white text-slate-950 rounded-full font-bold text-lg shadow-[0_0_40px_-10px_rgba(255,255,255,0.3)] hover:shadow-[0_0_60px_-15px_rgba(255,255,255,0.5)] transition-all duration-300"
             onClick={() => document.querySelector('#download')?.scrollIntoView({ behavior: 'smooth' })}
           >
-            Get Started Now
-            <ArrowRight size={20} />
+            <span className="relative z-10">Start Your Journey</span>
+            <ArrowRight size={20} className="relative z-10 group-hover:translate-x-1 transition-transform" />
+            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-primary-dark via-primary to-primary-dark opacity-0 group-hover:opacity-10 transition-opacity duration-300" />
           </motion.button>
         </motion.div>
       </div>
     </section>
+  );
+};
+
+const StepCard = ({ step, index, getIcon }: { step: Step; index: number; getIcon: (n: number) => JSX.Element }) => {
+  const mouseX = useSpring(0, { stiffness: 500, damping: 100 });
+  const mouseY = useSpring(0, { stiffness: 500, damping: 100 });
+
+  function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
+    const { left, top } = currentTarget.getBoundingClientRect();
+    mouseX.set(clientX - left);
+    mouseY.set(clientY - top);
+  }
+
+  const maskImage = useMotionTemplate`radial-gradient(240px at ${mouseX}px ${mouseY}px, white, transparent)`;
+  const style = { maskImage, WebkitMaskImage: maskImage };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.6, delay: index * 0.2 }}
+      onMouseMove={onMouseMove}
+      className="group relative z-10"
+    >
+      <div className="h-full bg-slate-900/40 backdrop-blur-sm border border-slate-800 rounded-3xl p-8 hover:bg-slate-900/60 transition-colors duration-500 flex flex-col items-center text-center">
+        {/* Hover Glow */}
+        <motion.div
+          className="pointer-events-none absolute -inset-px rounded-3xl opacity-0 transition duration-300 group-hover:opacity-100"
+          style={style}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-cyan-500/20" />
+        </motion.div>
+
+        {/* Icon Container */}
+        <div className="relative mb-8">
+          <div className="w-24 h-24 rounded-2xl bg-slate-800/50 flex items-center justify-center text-indigo-400 group-hover:text-white group-hover:bg-indigo-500 transition-all duration-500 shadow-lg shadow-indigo-500/10 group-hover:shadow-indigo-500/40 group-hover:scale-110">
+            {getIcon(step.number)}
+          </div>
+          <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-950 border border-slate-800 flex items-center justify-center text-sm font-bold text-slate-400 group-hover:border-indigo-500 group-hover:text-indigo-400 transition-colors duration-300">
+            {step.number}
+          </div>
+        </div>
+
+        <h3 className="text-xl font-bold text-white mb-4 group-hover:text-indigo-200 transition-colors">
+          {step.title}
+        </h3>
+        <p className="text-slate-400 leading-relaxed text-sm group-hover:text-slate-300 transition-colors">
+          {step.description}
+        </p>
+
+        {/* Decorative Sparkle */}
+        <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+          <Sparkles size={16} className="text-indigo-400/50" />
+        </div>
+      </div>
+    </motion.div>
   );
 };

@@ -2,6 +2,7 @@ import { useTheme } from './hooks/useTheme';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Hero } from './sections/Hero';
+import { Presentation } from './sections/Presentation';
 import { Features } from './sections/Features';
 import { HowItWorks } from './sections/HowItWorks';
 import { Pricing } from './sections/Pricing';
@@ -15,6 +16,7 @@ function App() {
       <Navbar theme={theme} toggleTheme={toggleTheme} />
       <main>
         <Hero />
+        <Presentation />
         <Features />
         <HowItWorks />
         <Pricing />
