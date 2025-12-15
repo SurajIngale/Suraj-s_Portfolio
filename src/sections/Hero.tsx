@@ -26,9 +26,7 @@ export const Hero: React.FC = () => {
       className="relative w-full h-screen bg-slate-950 overflow-hidden"
     >
       <div ref={splineWrapperRef} className="absolute inset-0 z-0">
-        <Spline
-          scene="https://prod.spline.design/S7MUmN2u6mJCyh4i/scene.splinecode"
-        />
+          <Spline scene="https://prod.spline.design/XG0RunundWTke0HU/scene.splinecode" />
       </div>
 
       <div className="absolute bottom-4 right-5 z-[9999] group cursor-pointer">
