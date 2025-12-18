@@ -2,9 +2,7 @@ import { useRef } from 'react';
 import { motion, useScroll } from 'framer-motion';
 import { 
   Monitor, Mic, Layers, Eye, Accessibility, 
-  Terminal, HelpCircle, Server, Zap, Heart,
-  MousePointer, Repeat, History, ShieldAlert,
-  Bell, Share2, UserCheck, Eye as VisionIcon, ShieldCheck
+  Terminal, HelpCircle, Server, Zap, Heart
 } from 'lucide-react';
 
 // Data for Problem vs Solution
@@ -81,18 +79,7 @@ const problems = [
   }
 ];
 
-// Data for Future Enhancements
-const enhancements = [
-  { icon: MousePointer, title: "Visual Click & Interaction", desc: "Click, scroll, and type like a human." },
-  { icon: Repeat, title: "Multi-Step Automation", desc: "Perform complete workflows: search → fill → submit." },
-  { icon: History, title: "Context Memory", desc: "Remember screen context to continue tasks smoothly." },
-  { icon: ShieldAlert, title: "Safe Action Mode", desc: "Ask confirmation before sensitive actions." },
-  { icon: Bell, title: "Background Monitoring", desc: "Notify only when something important happens." },
-  { icon: Share2, title: "Cross-App Intelligence", desc: "Seamlessly move data between applications." },
-  { icon: UserCheck, title: "Personal Behavior Learning", desc: "Adapt to your specific preferences over time." },
-  { icon: VisionIcon, title: "Voice + Vision Fusion", desc: "Understand spoken intent and visual context together." },
-  { icon: ShieldCheck, title: "Enterprise Policy Control", desc: "Admin-defined limits on capabilities." }
-];
+
 
 export const ProblemSolution = () => {
   const containerRef = useRef<HTMLElement>(null);
@@ -184,37 +171,6 @@ export const ProblemSolution = () => {
           </h3>
           <div className="relative z-10 w-24 h-1 bg-primary mx-auto rounded-full" />
         </motion.div>
-
-        {/* Future Roadmap */}
-        <div className="relative">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Future Horizons</h2>
-            <p className="text-slate-400">The roadmap to a fully autonomous operating layer.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {enhancements.map((item, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, border: '1px solid rgba(255,255,255,0.05)' }}
-                whileInView={{ opacity: 1, border: '1px solid rgba(0, 212, 200, 0.2)' }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="bg-black/40 backdrop-blur-sm p-6 rounded-xl hover:bg-slate-900/40 transition-all group"
-              >
-                <div className="flex items-center gap-4 mb-3">
-                  <div className="text-slate-500 group-hover:text-primary transition-colors">
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <h4 className="text-lg font-medium text-slate-200 group-hover:text-white transition-colors">{item.title}</h4>
-                </div>
-                <p className="text-sm text-slate-500 group-hover:text-slate-400 transition-colors pl-9">
-                  {item.desc}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
 
         {/* Closing Vision */}
         <motion.div 

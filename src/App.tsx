@@ -10,6 +10,7 @@ import { Pricing } from './sections/Pricing';
 import { Download } from './sections/Download';
 import { BootIntro } from './components/BootIntro';
 import { ProblemSolution } from './sections/ProblemSolution';
+import { FutureEnhancements } from './sections/FutureEnhancements';
 import { useState } from 'react';
 
 function App() {
@@ -25,6 +26,7 @@ function App() {
         <Presentation />
         <RobotShowcase />
         <ProblemSolution />
+        <FutureEnhancements />
         <Features />
         <HowItWorks />
         <Pricing />
