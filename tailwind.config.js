@@ -14,6 +14,9 @@ export default {
           DEFAULT: '#FF8A65',
         }
       },
+      fontFamily: {
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
       animation: {
         'gradient': 'gradient 8s linear infinite',
       },

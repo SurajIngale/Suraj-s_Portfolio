@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { Play, X, Code, Mic, Cpu, Brain, Cloud } from 'lucide-react';
+import { ThreeDWave } from '../components/ThreeDWave';
 
 // Video icons mapping
 const videoIcons = {
@@ -244,6 +245,8 @@ const VideoModal: React.FC<{
 };
 
 export const RobotShowcase: React.FC = () => {
+
+  
   const targetRef = useRef<HTMLDivElement>(null);
   const [activeVideo, setActiveVideo] = useState<number | null>(null);
   
@@ -252,124 +255,263 @@ export const RobotShowcase: React.FC = () => {
     offset: ["start end", "end start"]
   });
 
-  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0.95, 1, 1, 0.95]);
+  // Make appearance instant after Presentation (start of view)
+  const opacity = useTransform(scrollYProgress, [0, 0.05, 0.8, 1], [0, 1, 1, 0]);
+  const scale = useTransform(scrollYProgress, [0, 0.05, 0.8, 1], [0.95, 1, 1, 0.95]);
+
+  // Wave fade out logic - Fades out by 40% of the section scroll
+  const waveOpacity = useTransform(scrollYProgress, [0, 0.4], [1, 0]);
+
+
+  
 
   return (
     <section ref={targetRef} className="relative min-h-screen bg-black py-10 md:py-20 overflow-hidden flex items-center justify-center">
       
       {/* Main Container */}
-      <motion.div 
-        style={{ opacity, scale }}
-        className="relative w-[95%] h-[85vh] md:h-[90vh] max-w-[1600px] mx-auto bg-black rounded-[40px] md:rounded-[60px] overflow-hidden border border-white/3 shadow-2xl"
-      >
-        {/* Deep Atmospheric Background */}
+
+        {/* Main Wrapper - Relative for positioning animated borders outside */}
+        <motion.div 
+          style={{ opacity, scale }}
+          className="relative w-[95%] h-[85vh] md:h-[90vh] max-w-[1600px] mx-auto"
+        >
+
+          {/* Animated SVG Borders Layer - Dynamic Drawing Effect */}
+          <svg 
+            className="absolute inset-0 w-full h-full overflow-visible pointer-events-none z-20"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="borderGradientLeft" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stopColor="transparent" />
+                <stop offset="20%" stopColor="rgba(255, 255, 255, 0.2)" />
+                <stop offset="50%" stopColor="rgba(0, 212, 200, 1)" />
+                <stop offset="100%" stopColor="#ffffff" />
+              </linearGradient>
+              <linearGradient id="borderGradientRight" x1="0%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stopColor="transparent" />
+                <stop offset="20%" stopColor="rgba(255, 255, 255, 0.2)" />
+                <stop offset="50%" stopColor="rgba(0, 212, 200, 1)" />
+                <stop offset="100%" stopColor="#ffffff" />
+              </linearGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="1" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            {/* Static Background Border (Always Visible) */}
+            <path
+              d={`
+                M 50 99.8 
+                L 5 99.8 
+                Q 0 99.8 0 94 
+                L 0 15 
+                Q 0 0 -30 -10
+              `}
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.2)"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+            />
+            <path
+              d={`
+                M 50 99.8 
+                L 95 99.8 
+                Q 100 99.8 100 94 
+                L 100 15 
+                Q 100 0 130 -10
+              `}
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.2)"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+            />
+            
+            {/* Animated Left Border Highlight */}
+            <motion.path
+              d={`
+                M 50 99.8 
+                L 5 99.8 
+                Q 0 99.8 0 94 
+                L 0 15 
+                Q 0 0 -30 -10
+              `}
+              fill="none"
+              stroke="url(#borderGradientLeft)"
+              strokeWidth="2" 
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+              filter="url(#glow)"
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{ 
+                pathLength: [0, 1, 1],
+                opacity: [0, 1, 0], // Fade out slightly at the end to restart smoothly
+                pathOffset: [0, 0, 1]
+              }}
+              transition={{
+                duration: 4, 
+                repeat: Infinity,
+                ease: "easeInOut",
+                repeatDelay: 0.5
+              }}
+            />
+
+            {/* Animated Right Border Highlight */}
+            <motion.path
+              d={`
+                M 50 99.8 
+                L 95 99.8 
+                Q 100 99.8 100 94 
+                L 100 15 
+                Q 100 0 130 -10
+              `}
+              fill="none"
+              stroke="url(#borderGradientRight)"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+              filter="url(#glow)"
+              initial={{ pathLength: 0, opacity: 0 }}
+              animate={{ 
+                pathLength: [0, 1, 1],
+                opacity: [0, 1, 0],
+                pathOffset: [0, 0, 1]
+              }}
+              transition={{
+                duration: 4,
+                repeat: Infinity,
+                ease: "easeInOut",
+                repeatDelay: 0.5
+              }}
+            />
+          </svg>
+
+          {/* Inner Content Container - Clipped */}
+          <div className="relative w-full h-full bg-black rounded-[40px] md:rounded-[60px] overflow-hidden shadow-2xl">
+            
+            {/* Deep Atmospheric Background */}
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-b from-black via-[#050505] to-[#0a0a0a]" />
+
+          {/* 3D Wave Background - Fades out naturally */}
+          <motion.div 
+            style={{ opacity: waveOpacity }}
+            className="absolute inset-0 z-0 top-[20%]" // Pushed down slightly
+          >
+            <ThreeDWave />
+          </motion.div>
           
           {/* Subtle Vignette */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,black_100%)] opacity-80" />
-          
-          {/* Vertical Fog Layers */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.8)_0%,transparent_20%,transparent_80%,rgba(0,0,0,0.8)_100%)] z-10" />
-          
-          {/* Floating Dust Particles */}
-          <div className="absolute inset-0 overflow-hidden opacity-20 pointer-events-none">
-             {[...Array(20)].map((_, i) => (
-               <motion.div
-                 key={i}
-                 className="absolute w-1 h-1 bg-white rounded-full"
-                 style={{
-                   top: `${Math.random() * 100}%`,
-                   left: `${Math.random() * 100}%`,
-                 }}
-                 animate={{
-                   y: [0, -100],
-                   opacity: [0, 1, 0],
-                 }}
-                 transition={{
-                   duration: Math.random() * 10 + 10,
-                   repeat: Infinity,
-                   ease: "linear",
-                   delay: Math.random() * 5,
-                 }}
-               />
-             ))}
-          </div>
-        </div>
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,black_100%)] opacity-80" />
+              
+              {/* Vertical Fog Layers */}
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.8)_0%,transparent_20%,transparent_80%,rgba(0,0,0,0.8)_100%)] z-10" />
+              
+              {/* Floating Dust Particles */}
+              <div className="absolute inset-0 overflow-hidden opacity-20 pointer-events-none">
+                {[...Array(20)].map((_, i) => (
+                  <motion.div
+                    key={i}
+                    className="absolute w-1 h-1 bg-white rounded-full"
+                    style={{
+                      top: `${Math.random() * 100}%`,
+                      left: `${Math.random() * 100}%`,
+                    }}
+                    animate={{
+                      y: [0, -100],
+                      opacity: [0, 1, 0],
+                    }}
+                    transition={{
+                      duration: Math.random() * 10 + 10,
+                      repeat: Infinity,
+                      ease: "linear",
+                      delay: Math.random() * 5,
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
 
-        {/* Content Layer */}
-        <div className="relative z-10 w-full h-full">
-          
-          {/* Huge Faded AURA Title Behind Robot */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-            <h1 className="text-[25vw] font-black text-white/[0.15] select-none tracking-tighter blur-sm drop-shadow-[0_0_60px_rgba(255,255,255,0.3)]">
-              AURA
-            </h1>
-          </div>
-          
-          {/* Center Robot Safe Zone - Immovable Core */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-            <div className="relative w-full h-full max-w-5xl flex items-center justify-center">
-              {/* Spline Robot Iframe */}
-              <motion.div 
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                transition={{ duration: 1.5, ease: "easeOut" }}
-                className="w-full h-[120%] pointer-events-auto"
-              >
-                <iframe 
-                  src='https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/' 
-                  frameBorder='0' 
-                  width='100%' 
-                  height='100%'
-                  className="w-full h-full"
-                  title="AURA Robot"
-                  style={{ pointerEvents: 'auto' }} // Ensure interaction with Spline if needed
-                />
-              </motion.div>
+            {/* Content Layer */}
+            <div className="relative z-10 w-full h-full">
+              
+              {/* Huge Faded AURA Title Behind Robot */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                <h1 className="text-[25vw] font-black text-white/[0.15] select-none tracking-tighter blur-sm drop-shadow-[0_0_60px_rgba(255,255,255,0.3)]">
+                  AURA
+                </h1>
+              </div>
+              
+              {/* Center Robot Safe Zone - Immovable Core */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                <div className="relative w-full h-full max-w-5xl flex items-center justify-center">
+                  {/* Spline Robot Iframe */}
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
+                    transition={{ duration: 1.5, ease: "easeOut" }}
+                    className="w-full h-[120%] pointer-events-auto"
+                  >
+                    <iframe 
+                      src='https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/' 
+                      frameBorder='0' 
+                      width='100%' 
+                      height='100%'
+                      className="w-full h-full"
+                      title="AURA Robot"
+                      style={{ pointerEvents: 'auto' }} // Ensure interaction with Spline if needed
+                    />
+                  </motion.div>
+                </div>
+              </div>
+
+              {/* Intelligent Connecting Lines */}
+              <ConnectingLines />
+
+              {/* Floating Video Modals */}
+              <div className="absolute inset-0 pointer-events-none">
+                {floatingVideos.map((video) => (
+                  <div key={video.id} className="pointer-events-auto">
+                    <FloatingVideoCard 
+                      video={video} 
+                      onPlay={setActiveVideo} 
+                      isPlaying={activeVideo === video.id} 
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Center-Bottom Vertical Light Lines */}
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex gap-8 items-end opacity-40 pointer-events-none z-0">
+                {[...Array(5)].map((_, i) => (
+                  <motion.div
+                    key={i}
+                    className="w-[1px] bg-gradient-to-t from-primary/0 via-primary/30 to-primary/0"
+                    style={{ height: `${100 + Math.random() * 100}px` }}
+                    animate={{
+                      height: [`${100 + Math.random() * 50}px`, `${150 + Math.random() * 50}px`, `${100 + Math.random() * 50}px`],
+                      opacity: [0.2, 0.5, 0.2],
+                    }}
+                    transition={{
+                      duration: 4 + Math.random() * 2,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                      delay: i * 0.5,
+                    }}
+                  />
+                ))}
+              </div>
+
             </div>
           </div>
-
-          {/* Intelligent Connecting Lines */}
-          <ConnectingLines />
-
-          {/* Floating Video Modals */}
-          <div className="absolute inset-0 pointer-events-none">
-            {floatingVideos.map((video) => (
-              <div key={video.id} className="pointer-events-auto">
-                <FloatingVideoCard 
-                  video={video} 
-                  onPlay={setActiveVideo} 
-                  isPlaying={activeVideo === video.id} 
-                />
-              </div>
-            ))}
-          </div>
-
-          {/* Center-Bottom Vertical Light Lines */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex gap-8 items-end opacity-40 pointer-events-none z-0">
-            {[...Array(5)].map((_, i) => (
-              <motion.div
-                key={i}
-                className="w-[1px] bg-gradient-to-t from-primary/0 via-primary/30 to-primary/0"
-                style={{ height: `${100 + Math.random() * 100}px` }}
-                animate={{
-                  height: [`${100 + Math.random() * 50}px`, `${150 + Math.random() * 50}px`, `${100 + Math.random() * 50}px`],
-                  opacity: [0.2, 0.5, 0.2],
-                }}
-                transition={{
-                  duration: 4 + Math.random() * 2,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: i * 0.5,
-                }}
-              />
-            ))}
-          </div>
-
-        </div>
-      </motion.div>
+        </motion.div>
 
       {/* Video Modal Overlay */}
       <AnimatePresence>
