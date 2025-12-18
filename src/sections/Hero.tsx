@@ -27,30 +27,69 @@ export const Hero: React.FC = () => {
       className="relative w-full h-screen bg-black overflow-hidden"
     >
       {/* Left Content Section */}
-      <div className="absolute z-20 top-1/2 -translate-y-1/2 left-56 max-w-xl pointer-events-none select-none">
-        <h2 className="text-5xl font-bold tracking-tight mb-6 leading-tight">
-          <span className="block text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+      <div className="absolute z-20 top-1/2 -translate-y-1/2 left-16 md:left-56 max-w-xl pointer-events-none select-none">
+        {/* Subtle glow backdrop for text readability */}
+        <div className="absolute -inset-8 bg-black/40 blur-3xl rounded-full -z-10" />
+        
+        <h2 className="text-5xl md:text-6xl font-black tracking-tight mb-6 leading-[1.1]">
+          <span className="block text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.4)] mb-2">
             Beyond Intelligence.
           </span>
-          <span className="block bg-gradient-to-r from-[#4DB6AC] via-[#008A7F] to-[#FF8A65] bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(77,182,172,0.3)]">
+          {/* Extraordinary Aurora Gradient for "Pure Presence" */}
+          <span 
+            className="block text-transparent bg-clip-text animate-pulse"
+            style={{
+              backgroundImage: 'linear-gradient(135deg, #00FFF0 0%, #4DB6AC 20%, #FF6B6B 40%, #FFE66D 60%, #4ECDC4 80%, #A855F7 100%)',
+              backgroundSize: '200% 200%',
+              animation: 'gradient-shift 4s ease infinite',
+              filter: 'drop-shadow(0 0 30px rgba(77,182,172,0.5)) drop-shadow(0 0 60px rgba(255,107,107,0.3))',
+            }}
+          >
             Pure Presence.
           </span>
         </h2>
         
-        <div className="space-y-4">
-          <p className="text-xl font-light text-slate-200 tracking-wide leading-relaxed drop-shadow-[0_0_10px_rgba(0,0,0,0.8)]">
-            Meet <span className="font-bold text-[#4DB6AC] drop-shadow-[0_0_10px_rgba(77,182,172,0.5)]">AURA</span> — the Advanced Unified Real-time Assistant.
+        <div className="space-y-5">
+          <p className="text-xl md:text-2xl font-light text-white/90 tracking-wide leading-relaxed">
+            Meet{' '}
+            <span 
+              className="font-black text-transparent bg-clip-text px-1"
+              style={{
+                backgroundImage: 'linear-gradient(90deg, #00FFF0, #4DB6AC, #A855F7)',
+                textShadow: '0 0 30px rgba(77,182,172,0.8)',
+              }}
+            >
+              AURA
+            </span>
+            {' '}— the Advanced Unified Real-time Assistant.
           </p>
-          <p className="text-base text-slate-400 leading-relaxed font-light max-w-lg">
-            The AI that lives on your desktop, sees what you see, and acts at the speed of thought.
+          <p className="text-lg text-slate-300/90 leading-relaxed font-light max-w-lg">
+            The AI that lives on your desktop, <span className="text-[#4ECDC4] font-medium">sees what you see</span>, and acts at the <span className="text-[#FFE66D] font-medium">speed of thought</span>.
           </p>
         </div>
         
-        {/* Decorative element */}
-        <div className="mt-8 flex items-center gap-4">
-          <div className="h-0.5 w-12 bg-gradient-to-r from-[#008A7F] to-[#FF8A65] shadow-[0_0_10px_rgba(0,138,127,0.5)]" />
-          <div className="text-[#4DB6AC]/80 text-[10px] tracking-[0.3em] uppercase">System Online</div>
-        </div>
+        {/* Enhanced Decorative element & CTA */}
+        {/* <div className="mt-10 flex flex-wrap items-center gap-6">
+          <button
+            onClick={() => document.getElementById('demo-video')?.scrollIntoView({ behavior: 'smooth' })}
+            className="group flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-primary/20 to-purple-500/20 hover:from-primary/40 hover:to-purple-500/40 border border-primary/30 hover:border-primary rounded-full transition-all duration-500 pointer-events-auto shadow-[0_0_20px_rgba(0,212,200,0.2)] hover:shadow-[0_0_40px_rgba(0,212,200,0.4)]"
+          >
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-white text-sm group-hover:scale-110 transition-transform shadow-lg">
+              ▶
+            </div>
+            <span className="text-base text-white font-bold tracking-tight group-hover:text-primary-light transition-colors">
+              Explore System Demo
+            </span>
+          </button>
+          
+          <div className="flex items-center gap-4">
+            <div className="h-1 w-16 bg-gradient-to-r from-[#00FFF0] via-[#A855F7] to-[#FF6B6B] rounded-full shadow-[0_0_15px_rgba(168,85,247,0.5)]" />
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-[#00FFF0] animate-pulse shadow-[0_0_10px_rgba(0,255,240,0.8)]" />
+              <span className="text-[#4DB6AC] text-xs font-bold tracking-[0.3em] uppercase">System Online</span>
+            </div>
+          </div>
+        </div> */}
       </div>
 
       {/* Glowing AURA Core text in front of Spline with faded effect */}
@@ -63,7 +102,7 @@ export const Hero: React.FC = () => {
         {/* Top Line & Label */}
         <div 
           className="absolute left-1/2 bottom-full -translate-x-1/2 flex flex-col items-center justify-end pointer-events-none"
-          style={{ height: '330px', paddingBottom: '10px' }}
+          style={{ height: '450px', paddingBottom: '20px' }}
         >
            {/* Label */}
            <div 
@@ -107,7 +146,7 @@ export const Hero: React.FC = () => {
         {/* Bottom Line & Label */}
         <div 
           className="absolute left-1/2 top-full -translate-x-1/2 flex flex-col items-center justify-start pointer-events-none"
-          style={{ height: '220px', paddingTop: '10px' }}
+          style={{ height: '290px', paddingTop: '20px' }}
         >
           {/* Line */}
           <div 

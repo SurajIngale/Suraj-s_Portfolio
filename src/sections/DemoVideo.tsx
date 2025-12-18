@@ -13,7 +13,7 @@ export const DemoVideo: React.FC = () => {
   const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
 
   return (
-    <section ref={containerRef} className="relative py-24 bg-black overflow-hidden">
+    <section id="demo-video" ref={containerRef} className="relative py-24 bg-black overflow-hidden">
       {/* Background ambient glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
 
@@ -113,6 +113,19 @@ export const DemoVideo: React.FC = () => {
              </div>
           </div>
         </motion.div>
+
+      </div>
+
+      {/* Criterion Label */}
+      <div className="sticky bottom-4 z-[9999] group cursor-pointer ml-auto mr-5 w-fit">
+        <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 shadow-[0_0_15px_rgba(0,138,127,0.1)] transition-all duration-500 ease-out group-hover:scale-105 group-hover:bg-slate-900/80 group-hover:border-primary/50 group-hover:shadow-[0_0_30px_rgba(0,138,127,0.4)]">
+          <div className="transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
+            <Sparkles className="w-6 h-6 text-primary-light drop-shadow-[0_0_8px_rgba(0,138,127,0.5)]" />
+          </div>
+          <span className="text-lg font-bold tracking-[0.2em] bg-gradient-to-r from-white via-primary-light to-slate-300 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(0,138,127,0.5)] transition-all duration-500 group-hover:drop-shadow-[0_0_12px_rgba(0,138,127,0.8)] group-hover:tracking-[0.25em]">
+            Usability
+          </span>
+        </div>
       </div>
     </section>
   );

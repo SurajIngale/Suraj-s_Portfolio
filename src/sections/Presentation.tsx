@@ -49,7 +49,7 @@ export const Presentation: React.FC = () => {
 
   return (
     // Increased height to 400vh for smoother, more gradual animations
-    <section ref={targetRef} className="relative h-[400vh] bg-black">
+    <section id="presentation" ref={targetRef} className="relative h-[400vh] bg-black">
       <div className="sticky top-0 h-screen overflow-hidden flex items-center justify-center pt-20">
         
         {/* Voice Waves Background - Always visible */}
@@ -484,6 +484,17 @@ export const Presentation: React.FC = () => {
             </div>
           </motion.div>
         </motion.div>
+        {/* Criterion Label */}
+        <div className="absolute bottom-4 right-5 z-[9999] group cursor-pointer">
+          <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 shadow-[0_0_15px_rgba(0,138,127,0.1)] transition-all duration-500 ease-out group-hover:scale-105 group-hover:bg-slate-900/80 group-hover:border-primary/50 group-hover:shadow-[0_0_30px_rgba(0,138,127,0.4)]">
+            <div className="transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
+              <Monitor className="w-6 h-6 text-primary-light drop-shadow-[0_0_8px_rgba(0,138,127,0.5)]" />
+            </div>
+            <span className="text-lg font-bold tracking-[0.2em] bg-gradient-to-r from-white via-primary-light to-slate-300 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(0,138,127,0.5)] transition-all duration-500 group-hover:drop-shadow-[0_0_12px_rgba(0,138,127,0.8)] group-hover:tracking-[0.25em]">
+              Usability
+            </span>
+          </div>
+        </div>
       </div>
     </section>
   );

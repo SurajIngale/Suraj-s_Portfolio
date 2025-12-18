@@ -1,6 +1,6 @@
 import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Theme } from '../types';
 import { Logo } from './Logo';
 
@@ -21,17 +21,47 @@ export const Navbar = ({ }: NavbarProps) => {
   });
 
   const navLinks = [
-    { name: 'Features', href: '#features' },
-    { name: 'How it Works', href: '#how-it-works' },
-    { name: 'Pricing', href: '#pricing' },
-    { name: 'Download', href: '#download' }
+    { name: 'Why Aura', href: '#robot-showcase' },
+    { name: 'Demo', href: '#presentation' },
+    { name: 'Architecture', href: '#architecture' },
+    { name: 'Business', href: '#business-model' },
+    { name: 'Team', href: '#team' },
   ];
+
+  // Intersection Observer to detect active section on scroll
+  useEffect(() => {
+    const sectionIds = navLinks.map(link => link.href.substring(1));
+    
+    const observerOptions = {
+      root: null,
+      rootMargin: '-20% 0px -60% 0px', // Trigger when section is in upper portion of viewport
+      threshold: 0,
+    };
+
+    const observerCallback: IntersectionObserverCallback = (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setActiveSection(`#${entry.target.id}`);
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(observerCallback, observerOptions);
+
+    sectionIds.forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) {
+        observer.observe(element);
+      }
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   const scrollToSection = (href: string) => {
     const element = document.querySelector(href);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
-      setActiveSection(href);
       setIsMobileMenuOpen(false);
     }
   };
@@ -64,7 +94,6 @@ export const Navbar = ({ }: NavbarProps) => {
                 <button
                   key={link.name}
                   onClick={() => scrollToSection(link.href)}
-                  onMouseEnter={() => setActiveSection(link.href)}
                   className={`relative px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                     activeSection === link.href ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}

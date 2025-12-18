@@ -231,7 +231,7 @@ export const RobotShowcase: React.FC = () => {
   const scale = useTransform(scrollYProgress, [0, 0.1, 0.8, 1], [0.95, 1, 1, 0.95]);
 
   return (
-    <section ref={targetRef} className="relative min-h-screen bg-black py-10 md:py-20 overflow-hidden flex items-center justify-center">
+    <section id="robot-showcase" ref={targetRef} className="relative min-h-screen bg-black py-10 md:py-20 overflow-hidden flex items-center justify-center">
       
         <motion.div 
           style={{ opacity, scale }}
@@ -329,7 +329,7 @@ export const RobotShowcase: React.FC = () => {
             </div>
 
           </div>
-            <div className="absolute bottom-4 right-5 z-[9999] group cursor-pointer">
+            <div className="sticky bottom-4 right-5 z-[9999] group cursor-pointer ml-auto w-fit">
                   <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 shadow-[0_0_15px_rgba(0,138,127,0.1)] transition-all duration-500 ease-out group-hover:scale-105 group-hover:bg-slate-900/80 group-hover:border-primary/50 group-hover:shadow-[0_0_30px_rgba(0,138,127,0.4)]">
                     <div className="transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
                       <Logo className="w-9 h-9 drop-shadow-[0_0_8px_rgba(0,138,127,0.5)]" />

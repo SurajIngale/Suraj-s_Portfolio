@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform, useSpring, AnimatePresence } from 'framer-motion';
 import {
   Users, Building2, Zap, Eye, Shield, Layers,
@@ -9,6 +9,8 @@ import { useMotionTemplate } from 'framer-motion';
 
 export const BusinessModel: React.FC = () => {
   const containerRef = useRef<HTMLElement>(null);
+  const [isInView, setIsInView] = useState(false);
+  
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start end", "end start"]
@@ -16,8 +18,19 @@ export const BusinessModel: React.FC = () => {
 
   const opacity = useTransform(scrollYProgress, [0, 0.1, 0.9, 1], [0, 1, 1, 0]);
 
+  // Track if section is in viewport
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section
+      id="business-model"
       ref={containerRef}
       className="relative py-32 bg-black overflow-hidden"
     >
@@ -80,6 +93,27 @@ export const BusinessModel: React.FC = () => {
           </p>
         </motion.div>
       </motion.div>
+
+      {/* Fixed Criterion Label - Only visible when section is in view */}
+      <AnimatePresence>
+        {isInView && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-4 right-5 z-[9999] group cursor-pointer"
+          >
+            <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/80 backdrop-blur-xl border border-slate-700/50 shadow-[0_0_15px_rgba(0,138,127,0.1)] transition-all duration-500 ease-out group-hover:scale-105 group-hover:bg-slate-900/90 group-hover:border-primary/50 group-hover:shadow-[0_0_30px_rgba(0,138,127,0.4)]">
+              <div className="transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
+                <TrendingUp className="w-6 h-6 text-primary-light drop-shadow-[0_0_8px_rgba(0,138,127,0.5)]" />
+              </div>
+              <span className="text-lg font-bold tracking-[0.2em] bg-gradient-to-r from-white via-primary-light to-slate-300 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(0,138,127,0.5)] transition-all duration-500 group-hover:drop-shadow-[0_0_12px_rgba(0,138,127,0.8)] group-hover:tracking-[0.25em]">
+                Viability
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };
@@ -217,7 +251,7 @@ const TargetAudience: React.FC = () => {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="absolute top-1/2 -translate-y-1/2 left-0 z-30 max-w-xs p-6 bg-slate-900/80 backdrop-blur-xl border border-primary/30 rounded-2xl shadow-xl pointer-events-none"
+            className="absolute top-1/2 -translate-y-1/2 left-4 md:-left-20 lg:-left-40 xl:-left-60 z-40 max-w-[260px] md:max-w-xs p-6 bg-slate-900/90 backdrop-blur-2xl border border-primary/30 rounded-2xl shadow-2xl pointer-events-none"
           >
             <p className="text-primary-light font-bold text-xl mb-2">Primary Users</p>
             <p className="text-slate-300">Developers, Analysts, and Creators who spend 6–10 hours daily on computers.</p>
@@ -232,11 +266,11 @@ const TargetAudience: React.FC = () => {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
-            className="absolute top-1/2 -translate-y-1/2 right-10 z-30 text-right max-w-xs p-6 bg-slate-900/80 backdrop-blur-xl border border-blue-500/30 rounded-2xl shadow-xl pointer-events-none"
+            className="absolute top-1/2 -translate-y-1/2 right-4 md:-right-20 lg:-right-40 xl:-right-60 z-40 text-right max-w-[260px] md:max-w-xs p-6 bg-slate-900/90 backdrop-blur-2xl border border-blue-500/30 rounded-2xl shadow-2xl pointer-events-none"
           >
-            <p className="text-blue-400 font-bold text-xl mb-2">Secondary Users</p>
-            <p className="text-slate-300">Enterprises and IT teams requiring governed, inclusive, system-level AI integration.</p>
-            <p className="text-blue-400/60 mt-2 text-sm">Focus: Governance and scale.</p>
+            <p className="text-blue-400 font-bold text-xl mb-2">Empowering Users</p>
+            <p className="text-slate-300">Enterprises and individuals requiring inclusive, voice-first AI for accessible system-level control.</p>
+            <p className="text-blue-400/60 mt-2 text-sm">Focus: Inclusion & Accessibility.</p>
           </motion.div>
         )}
       </AnimatePresence>
