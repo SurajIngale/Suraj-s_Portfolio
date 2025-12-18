@@ -1,190 +1,175 @@
 import { useRef } from 'react';
 import { motion, useScroll } from 'framer-motion';
-import { 
-  Monitor, Mic, Layers, Eye, Accessibility, 
+import {
+  Monitor, Mic, Layers, Eye, Accessibility,
   Terminal, HelpCircle, Server, Zap, Heart
 } from 'lucide-react';
 
-// Data for Problem vs Solution
 const problems = [
   {
     id: 1,
     icon: Monitor,
-    title: "Computers Are Still Interface-Heavy",
-    problem: "Operating a computer requires keyboards, mice, menus, and manual navigation, creating friction.",
-    solution: "Aura removes the interface barrier by letting users operate their entire machine using natural voice only."
+    title: "Computing Is Still Interface-Driven",
+    problem:
+      "Despite AI progress, computers still depend on keyboards, mice, menus, and manual navigation — slowing human intent into action.",
+    solution:
+      "Aura removes the interface layer entirely. Speak naturally, and the system responds."
   },
   {
     id: 2,
     icon: Mic,
-    title: "Voice Assistants Are Shallow",
-    problem: "Current assistants (Alexa, Siri) cannot truly control your OS or understand what's on your screen.",
-    solution: "Aura acts inside the OS, not outside it. It deeply integrates with your system."
+    title: "Voice Assistants Are Shallow by Design",
+    problem:
+      "Existing assistants can answer questions, but cannot control the OS, see the screen, or act inside real applications.",
+    solution:
+      "Aura operates inside the operating system, with deep native control — not as an external helper."
   },
   {
     id: 3,
     icon: Layers,
-    title: "Productivity Breaks Context",
-    problem: "Switching apps, searching, and copy-pasting kills flow and focus.",
-    solution: "Aura becomes a spoken operating layer—open apps, edit files, and execute tasks without breaking focus."
+    title: "Context Switching Destroys Focus",
+    problem:
+      "Modern work requires constant app switching, searching, copying, and manual execution — breaking flow continuously.",
+    solution:
+      "Aura becomes a spoken operating layer. Open apps, edit files, and execute tasks without leaving your context."
   },
   {
     id: 4,
     icon: Eye,
-    title: "Assistants Don't \"See\"",
-    problem: "When you say \"I'm stuck\", generic tools are blind to your screen and context.",
-    solution: "Aura has real-time vision. It sees your screen and understands your actions for context-aware help."
+    title: "Assistance Without Vision Is Blind",
+    problem:
+      "When users say “I’m stuck,” current tools lack screen awareness, application state, and real context.",
+    solution:
+      "Aura has real-time vision. It sees your screen and understands what you’re doing — not just what you say."
   },
   {
     id: 5,
     icon: Accessibility,
-    title: "Accessibility Is An Afterthought",
-    problem: "Using a mouse and keyboard is a limitation for many users.",
-    solution: "Aura unlocks hands-free computing, making the computer usable with voice alone for true inclusivity."
+    title: "Accessibility Is Treated as Optional",
+    problem:
+      "Keyboards and mice remain mandatory, limiting access for hands-busy users and people with motor constraints.",
+    solution:
+      "Aura enables true hands-free computing, making voice a first-class input — not an afterthought."
   },
   {
     id: 6,
     icon: Terminal,
-    title: "Automation Is Too Technical",
-    problem: "Scripts and configuration make automation inaccessible to most users.",
-    solution: "Aura turns automation into conversation. No scripts, just intent: \"Create folder, open VS Code, write file.\""
+    title: "Automation Requires Technical Expertise",
+    problem:
+      "Automation today depends on scripts, CLI tools, configuration, and prior technical knowledge.",
+    solution:
+      "Aura turns automation into conversation. No scripts. No setup. Just intent."
   },
   {
     id: 7,
     icon: HelpCircle,
-    title: "Help Is Reactive",
-    problem: "Users are forced to endlessly Google errors or watch tutorials.",
-    solution: "Aura is a live companion that sees where you're stuck and guides you in real-time."
+    title: "Help Systems React Too Late",
+    problem:
+      "Users are forced to Google errors, watch tutorials, and troubleshoot through trial and error.",
+    solution:
+      "Aura is a live companion. It sees where you’re stuck, guides you in real time, and acts immediately."
   },
   {
     id: 8,
     icon: Server,
-    title: "No Local AI OS Layer",
-    problem: "Cloud copilots don't control the system or integrate audio + vision + actions.",
-    solution: "Aura is a mini local AI OS that lives on your machine to bridge human intent and machine execution."
+    title: "There Is No Local AI OS Layer",
+    problem:
+      "Cloud copilots are app-specific, non-system-level, and disconnected from real actions.",
+    solution:
+      "Aura is a local AI operating layer — listening, seeing, reasoning, and acting directly on your machine."
   },
   {
     id: 9,
     icon: Zap,
-    title: "High Latency Actions",
-    problem: "The loop of Think → Navigate → Click → Act is too slow.",
-    solution: "Aura compresses this to: Think → Speak → Done. Dramatic speed execution."
+    title: "Thought-to-Action Latency Is Too High",
+    problem:
+      "Execution today follows a slow loop: think → navigate → click → search → act.",
+    solution:
+      "Aura compresses this to: think → speak → done."
   },
   {
     id: 10,
     icon: Heart,
-    title: "Users Want A Companion",
-    problem: "People don't want robotic command tools; they want connection.",
-    solution: "Aura is designed as a loyal assistant and responsive presence, not just a chatbot."
+    title: "Tools Don’t Feel Like Companions",
+    problem:
+      "Most software feels mechanical, rigid, and transactional.",
+    solution:
+      "Aura is designed as a loyal, context-aware presence — not a command tool, but a partner."
   }
 ];
 
-
-
 export const ProblemSolution = () => {
   const containerRef = useRef<HTMLElement>(null);
-  useScroll({
-    target: containerRef,
-    offset: ["start end", "end start"]
-  });
+  useScroll({ target: containerRef });
 
   return (
     <section ref={containerRef} className="relative py-24 bg-black overflow-hidden">
-      {/* Background Ambience */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-slate-900/40 via-black to-black pointer-events-none" />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-slate-900/40 via-black to-black" />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-6">
         {/* Header */}
         <div className="text-center mb-20">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6 tracking-tight"
-          >
-            Why <span className="text-primary">Aura</span>?
-          </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="text-xl text-slate-400 max-w-3xl mx-auto"
-          >
-            Refining the relationship between human intent and machine execution.
-          </motion.p>
+          <h2 className="text-5xl font-bold text-white mb-6">
+            The Problem Isn’t AI.  
+            <span className="block text-primary mt-2">It’s the Interface.</span>
+          </h2>
+          <p className="text-xl text-slate-400 max-w-3xl mx-auto">
+            Aura exists to eliminate friction between human intent and machine execution.
+          </p>
         </div>
 
-        {/* Problem vs Solution Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 mb-32">
-          {problems.map((item, index) => (
+        {/* Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {problems.map((item, i) => (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, delay: index * 0.05 }}
-              className="group relative bg-slate-900/30 border border-white/5 rounded-2xl p-6 md:p-8 hover:bg-slate-900/50 transition-colors"
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.04 }}
+              className="relative bg-slate-900/30 border border-white/5 rounded-2xl p-8 hover:bg-slate-900/50"
             >
-              {/* Hover Glow */}
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl pointer-events-none" />
+              <div className="flex items-center gap-4 mb-6">
+                <div className="p-3 rounded-xl bg-slate-800/50 text-primary">
+                  <item.icon className="w-6 h-6" />
+                </div>
+                <h3 className="text-xl font-semibold text-white">
+                  {item.title}
+                </h3>
+              </div>
 
-              <div className="relative z-10">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="p-3 rounded-xl bg-slate-800/50 text-slate-400 group-hover:text-primary group-hover:bg-primary/10 transition-colors">
-                    <item.icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-white">{item.title}</h3>
+              <div className="space-y-6">
+                <div className="pl-4 border-l border-slate-700">
+                  <p className="text-xs uppercase tracking-widest text-slate-500 mb-1">
+                    System Limitation
+                  </p>
+                  <p className="text-slate-500 text-sm leading-relaxed">
+                    {item.problem}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-6">
-                  {/* The Problem */}
-                  <div className="pl-4 border-l-2 border-slate-700/50">
-                    <h4 className="text-sm font-medium text-red-400/80 mb-1 uppercase tracking-wider">The Friction</h4>
-                    <p className="text-slate-400 text-sm leading-relaxed">{item.problem}</p>
-                  </div>
-
-                  {/* The Aura Solution */}
-                  <div className="pl-4 border-l-2 border-primary">
-                    <h4 className="text-sm font-medium text-primary mb-1 uppercase tracking-wider">The Aura Way</h4>
-                    <p className="text-slate-200 text-sm leading-relaxed font-medim shadow-black drop-shadow-lg">
-                      {item.solution}
-                    </p>
-                  </div>
+                <div className="pl-4 border-l-2 border-primary">
+                  <p className="text-xs uppercase tracking-widest text-primary mb-1">
+                    Aura Response
+                  </p>
+                  <p className="text-white text-sm font-semibold leading-relaxed">
+                    {item.solution}
+                  </p>
                 </div>
               </div>
             </motion.div>
           ))}
         </div>
 
-        {/* Investor Summary Block */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true }}
-          className="relative rounded-3xl bg-gradient-to-br from-slate-900 to-black border border-slate-800 p-8 md:p-12 text-center mb-32 shadow-2xl overflow-hidden"
-        >
-          <div className="absolute inset-0 bg-primary/5 blur-3xl" />
-          <h3 className="relative z-10 text-2xl md:text-3xl font-bold text-white mb-6 leading-relaxed">
-            "Aura transforms the computer from a tool you operate into an intelligence that listens, sees, understands, and acts — entirely through voice."
-          </h3>
-          <div className="relative z-10 w-24 h-1 bg-primary mx-auto rounded-full" />
-        </motion.div>
-
-        {/* Closing Vision */}
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mt-32"
-        >
-          <p className="text-2xl md:text-4xl font-light text-slate-400 max-w-4xl mx-auto leading-normal">
-            "We are not building another assistant. <br />
-            <span className="text-white font-medium">We are building the operating layer between humans and machines.</span>"
+        {/* Closing */}
+        <div className="text-center mt-32">
+          <p className="text-3xl text-slate-400">
+            We are not building another assistant.  
+            <span className="block text-white font-medium mt-2">
+              We are building the operating layer between humans and machines.
+            </span>
           </p>
-        </motion.div>
-
+        </div>
       </div>
     </section>
   );

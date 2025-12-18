@@ -23,8 +23,9 @@ function App() {
       <Navbar theme={theme} toggleTheme={toggleTheme} />
       <main>
         <Hero />
-        <Presentation />
         <RobotShowcase />
+        <Presentation />
+    
         <ProblemSolution />
         <FutureEnhancements />
         <Features />

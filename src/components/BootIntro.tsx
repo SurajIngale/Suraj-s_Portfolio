@@ -9,7 +9,7 @@ export const BootIntro: React.FC<BootIntroProps> = ({ onComplete }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       onComplete();
-    }, 2000); // 7 seconds
+    }, 3000); // 7 seconds
 
     return () => clearTimeout(timer);
   }, [onComplete]);
