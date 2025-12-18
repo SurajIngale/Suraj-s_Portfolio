@@ -30,7 +30,7 @@ const problemData = [
   { 
     id: 3, 
     icon: Layers, 
-    title: 'Broken Flow & Reactive Help', 
+    title: 'Context Switching Impacts Productivity', 
     description: 'Constant context switching, manual searching, and delayed help break focus and productivity.', 
     side: 'left', 
     top: '50%', 
@@ -164,7 +164,7 @@ const FloatingProblemCard: React.FC<{
 // Connecting Lines Component
 const ConnectingLines: React.FC = () => {
   return (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none z-10">
+    <svg className="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
         <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="rgba(0, 212, 200, 0)" />
@@ -174,12 +174,15 @@ const ConnectingLines: React.FC = () => {
       </defs>
       {problemData.map((problem, i) => {
         const isLeft = problem.side === 'left';
+        // Parse percentages to numbers for SVG coordinates
+        const parse = (val: string) => parseFloat(val);
+        
         // Adjusted start/end points for smoother curves
-        const startX = isLeft ? '20%' : '80%'; 
-        const startY = problem.top;
-        const endX = isLeft ? '45%' : '55%'; 
-        const endY = '50%';
-        const cpX = isLeft ? '35%' : '65%';
+        const startX = isLeft ? 20 : 80; 
+        const startY = parse(problem.top);
+        const endX = isLeft ? 45 : 55; 
+        const endY = 50;
+        const cpX = isLeft ? 35 : 65;
         
         return (
           <g key={i}>
@@ -193,12 +196,14 @@ const ConnectingLines: React.FC = () => {
               transition={{ duration: 1.5, delay: 0.5 + i * 0.1 }}
             />
             {/* Moving Pulse Packet */}
-            <motion.circle
+            {/* <motion.circle
               r="2"
               fill="#00D4C8"
-              initial={{ offsetDistance: "0%" }}
+              style={{ 
+                offsetDistance: "0%",
+                offsetPath: `path("M ${startX} ${startY} Q ${cpX} ${endY} ${endX} ${endY}")` 
+              }}
               animate={{ offsetDistance: "100%" }}
-              style={{ offsetPath: `path("M ${startX} ${startY} Q ${cpX} ${endY} ${endX} ${endY}")` }}
               transition={{ 
                 duration: 3, 
                 repeat: Infinity, 
@@ -206,7 +211,7 @@ const ConnectingLines: React.FC = () => {
                 delay: i * 0.5,
                 repeatDelay: 1
               }}
-            />
+            /> */}
           </g>
         );
       })}
@@ -230,7 +235,7 @@ export const RobotShowcase: React.FC = () => {
       
         <motion.div 
           style={{ opacity, scale }}
-          className="relative w-[95%] h-[90vh] max-w-[1600px] mx-auto"
+          className="relative w-[95%] h-[90vh]  max-w-[1700px] max-h-[2000px] mx-auto"
         >
           {/* Technological Borders */}
           <svg 
@@ -279,7 +284,7 @@ export const RobotShowcase: React.FC = () => {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,212,200,0.08)_0%,transparent_60%)]" />
 
              {/* Title Overlay - TOP */}
-             <div className="absolute top-8 left-0 right-0 text-center z-30 pointer-events-none">
+             <div className="absolute top-4 left-0 right-0 text-center z-30 pointer-events-none">
                 <motion.h2 
                     initial={{ opacity: 0, y: -20 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -298,13 +303,13 @@ export const RobotShowcase: React.FC = () => {
             
             {/* Spline Robot 3D Scene */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-               <div className="relative w-full h-full max-w-8xl h-[100vh] flex items-center justify-center">
+               <div className="relative w-full h-full flex items-center justify-center">
                   <iframe 
                     src='https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/' 
                     frameBorder='0' 
                     width='100%' 
                     height='100%'
-                    className="w-full h-full scale-[0.9]" /* Slightly scaled down to fit under title */
+                    className="w-full h-full scale-[1.1] translate-y-20" 
                     title="AURA Robot"
                     style={{ pointerEvents: 'auto' }} 
                   />

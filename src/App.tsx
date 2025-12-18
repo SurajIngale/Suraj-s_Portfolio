@@ -4,14 +4,12 @@ import { Footer } from './components/Footer';
 import { Hero } from './sections/Hero';
 import { Presentation } from './sections/Presentation';
 import { RobotShowcase } from './sections/RobotShowcase';
-import { Features } from './sections/Features';
-import { HowItWorks } from './sections/HowItWorks';
-import { Pricing } from './sections/Pricing';
-import { Download } from './sections/Download';
 import { BootIntro } from './components/BootIntro';
-import { ProblemSolution } from './sections/ProblemSolution';
 import { FutureEnhancements } from './sections/FutureEnhancements';
 import { BusinessModel } from './sections/BusinessModel';
+import { TechnicalArchitecture } from './sections/TechnicalArchitecture';
+import { DemoVideo } from './sections/DemoVideo';
+import { TeamWork } from './sections/TeamWork';
 import { useState } from 'react';
 
 function App() {
@@ -26,13 +24,16 @@ function App() {
         <Hero />
         <RobotShowcase />
         <Presentation />
+        <TechnicalArchitecture />
         <BusinessModel />
-        <ProblemSolution />
+        <DemoVideo />
+        <TeamWork />
+        {/* <ProblemSolution /> */}
         <FutureEnhancements />
-        <Features />
-        <HowItWorks />
-        <Pricing />
-        <Download />
+        {/* <Features /> */}
+        {/* <HowItWorks /> */}
+        {/* <Pricing /> */}
+        {/* <Download /> */}
       </main>
       <Footer />
     </div>
