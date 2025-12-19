@@ -102,7 +102,7 @@ export const TechnicalArchitecture: React.FC = () => {
               className="relative p-1 rounded-[2.5rem] bg-gradient-to-b from-white/10 to-transparent border border-white/10 shadow-2xl"
             >
               <img 
-                src="public/assets/technical-architecture.png" 
+                src="/assets/technical-architecture.png" 
                 alt="Technical Architecture" 
                 className="w-full h-auto rounded-[2.3rem] shadow-[0_0_100px_rgba(0,0,0,0.9)]"
               />

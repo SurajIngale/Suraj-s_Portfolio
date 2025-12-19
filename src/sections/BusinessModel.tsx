@@ -251,7 +251,7 @@ const TargetAudience: React.FC = () => {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
-            className="absolute top-1/2 -translate-y-1/2 left-4 md:-left-20 lg:-left-40 xl:-left-60 z-40 max-w-[260px] md:max-w-xs p-6 bg-slate-900/90 backdrop-blur-2xl border border-primary/30 rounded-2xl shadow-2xl pointer-events-none"
+            className="absolute top-1/2 -translate-y-1/2 left-4 md:-left-20 lg:-left-40 xl:-left-20 z-40 max-w-[260px] md:max-w-xs p-6 bg-slate-900/90 backdrop-blur-2xl border border-primary/30 rounded-2xl shadow-2xl pointer-events-none"
           >
             <p className="text-primary-light font-bold text-xl mb-2">Primary Users</p>
             <p className="text-slate-300">Developers, Analysts, and Creators who spend 6–10 hours daily on computers.</p>
@@ -266,7 +266,7 @@ const TargetAudience: React.FC = () => {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
-            className="absolute top-1/2 -translate-y-1/2 right-4 md:-right-20 lg:-right-40 xl:-right-60 z-40 text-right max-w-[260px] md:max-w-xs p-6 bg-slate-900/90 backdrop-blur-2xl border border-blue-500/30 rounded-2xl shadow-2xl pointer-events-none"
+            className="absolute top-1/2 -translate-y-1/2 right-4 md:-right-20 lg:-right-20 xl:-right-20 z-40 text-right max-w-[260px] md:max-w-xs p-6 bg-slate-900/90 backdrop-blur-2xl border border-blue-500/30 rounded-2xl shadow-2xl pointer-events-none"
           >
             <p className="text-blue-400 font-bold text-xl mb-2">Empowering Users</p>
             <p className="text-slate-300">Enterprises and individuals requiring inclusive, voice-first AI for accessible system-level control.</p>

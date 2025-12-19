@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { 
   MousePointer, Repeat, History, ShieldAlert,
-  Bell, Share2, UserCheck, Eye, ShieldCheck,
+  Bell, ShieldCheck,
   Sparkles, Rocket, Zap
 } from 'lucide-react';
 
@@ -12,7 +12,6 @@ const enhancements = [
     icon: MousePointer, 
     title: "Visual Click & Interaction", 
     desc: "Aura will click, scroll, select, and type on screen like a human using advanced vision models.",
-    size: "large",
     color: "primary"
   },
   { 
@@ -20,7 +19,6 @@ const enhancements = [
     icon: Repeat, 
     title: "Multi-Step Automation", 
     desc: "Perform complete workflows: search → select → fill → submit without interruption.",
-    size: "medium",
     color: "blue"
   },
   { 
@@ -28,7 +26,6 @@ const enhancements = [
     icon: History, 
     title: "Context Memory", 
     desc: "Remembers what's on screen and continues tasks naturally.",
-    size: "medium",
     color: "purple"
   },
   { 
@@ -36,7 +33,6 @@ const enhancements = [
     icon: ShieldAlert, 
     title: "Safe Action Mode", 
     desc: "Asks for explicit confirmation before sensitive actions like payments or deletes.",
-    size: "small",
     color: "orange"
   },
   { 
@@ -44,40 +40,14 @@ const enhancements = [
     icon: Bell, 
     title: "Background Monitoring", 
     desc: "Watches the screen and notifies you only when something critical happens.",
-    size: "medium",
     color: "green"
   },
   { 
     id: 6,
-    icon: Share2, 
-    title: "Cross-App Intelligence", 
-    desc: "Moves data between applications automatically.",
-    size: "small",
-    color: "primary"
-  },
-  { 
-    id: 7,
-    icon: UserCheck, 
-    title: "Ecosystem Stickiness", 
-    desc: "Aura learns your behavioral patterns over time, becoming indispensable to your daily workflow.",
-    size: "medium",
-    color: "blue"
-  },
-  { 
-    id: 8,
-    icon: Eye, 
-    title: "Voice + Vision Fusion", 
-    desc: "Understands both spoken intent and visual context simultaneously.",
-    size: "large",
-    color: "purple"
-  },
-  { 
-    id: 9,
     icon: ShieldCheck, 
     title: "Enterprise Policy Control", 
     desc: "Admin-defined limits and permissions for secure deployment.",
-    size: "medium",
-    color: "green"
+    color: "pink"
   }
 ];
 
@@ -87,6 +57,7 @@ const colorMap: Record<string, { bg: string; text: string; border: string; glow:
   purple: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/30', glow: 'rgba(168,85,247,0.4)' },
   orange: { bg: 'bg-orange-500/10', text: 'text-orange-400', border: 'border-orange-500/30', glow: 'rgba(249,115,22,0.4)' },
   green: { bg: 'bg-green-500/10', text: 'text-green-400', border: 'border-green-500/30', glow: 'rgba(34,197,94,0.4)' },
+  pink: { bg: 'bg-pink-500/10', text: 'text-pink-400', border: 'border-pink-500/30', glow: 'rgba(236,72,153,0.4)' },
 };
 
 const SpotlightCard: React.FC<{
@@ -192,9 +163,7 @@ export const FutureEnhancements = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: index * 0.05 }}
-                className={`
-                  ${item.size === 'large' ? 'md:col-span-2' : ''}
-                `}
+                className="h-full"
               >
                 <SpotlightCard className="h-full group" glowColor={colors.glow}>
                   <div className="p-8 h-full flex flex-col">
