@@ -92,7 +92,7 @@ export const Hero: React.FC = () => {
         </div> */}
       </div>
 
-      {/* Glowing AURA Core text in front of Spline with faded effect */}
+      {/* Glowing AURA text in front of Spline with faded effect */}
       <div 
         className="absolute group transition-all duration-300 z-20 mix-blend-screen opacity-70"
         style={{ top: '50%', left: '67%', transform: 'translate(-50%, -50%)' }}
@@ -115,22 +115,22 @@ export const Hero: React.FC = () => {
           <div 
             className="w-[1px] bg-gradient-to-t from-[#4DB6AC] to-transparent transition-all duration-700 ease-out"
             style={{
-              height: isHovered ? '100px' : '0px',
+              height: isHovered ? '180px' : '0px',
               boxShadow: isHovered ? '0 0 10px #4DB6AC, 0 0 20px rgba(77,182,172,0.4)' : 'none',
             }}
           />
         </div>
         
-        {/* Right Line & Label */}
+        {/* Right Line & Label - Voice & Ears */}
         <div 
           className="absolute top-1/2 left-full -translate-y-1/2 flex flex-row items-center pointer-events-none"
-          style={{ width: '220px', paddingLeft: '10px' }}
+          style={{ width: '250px', paddingLeft: '10px' }}
         >
           {/* Line */}
           <div 
             className="h-[1px] bg-gradient-to-r from-[#FF8A65] to-transparent transition-all duration-700 ease-out"
             style={{
-              width: isHovered ? '100px' : '0px',
+              width: isHovered ? '150px' : '0px',
               boxShadow: isHovered ? '0 0 10px #FF8A65, 0 0 20px rgba(255,138,101,0.4)' : 'none',
             }}
           />
@@ -139,7 +139,7 @@ export const Hero: React.FC = () => {
             className={`text-[#FF8A65] text-xs font-semibold tracking-[0.2em] uppercase ml-2 transition-all duration-700 ease-out whitespace-nowrap ${isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'}`}
             style={{ textShadow: '0 0 8px rgba(255,138,101,0.4)' }}
           >
-            Voice (Speaker)
+            Voice & Ears <br /> (Speaker + Mic)
           </div>
         </div>
         
@@ -152,7 +152,7 @@ export const Hero: React.FC = () => {
           <div 
             className="w-[1px] bg-gradient-to-b from-[#4DB6AC] to-transparent transition-all duration-700 ease-out"
             style={{
-              height: isHovered ? '100px' : '0px',
+              height: isHovered ? '160px' : '0px',
               boxShadow: isHovered ? '0 0 10px #4DB6AC, 0 0 20px rgba(77,182,172,0.4)' : 'none',
             }}
           />
@@ -165,27 +165,29 @@ export const Hero: React.FC = () => {
           </div>
         </div>
         
-        {/* Left Line & Label */}
+        {/* Left Line & Label - Hand (MCP Server) */}
         <div 
           className="absolute top-1/2 right-full -translate-y-1/2 flex flex-row items-center justify-end pointer-events-none"
-          style={{ width: '180px', paddingRight: '10px' }}
+          style={{ width: '220px', paddingRight: '10px' }}
         >
            {/* Label */}
            <div 
             className={`text-[#FF8A65] text-xs font-semibold tracking-[0.2em] uppercase mr-2 transition-all duration-700 ease-out whitespace-nowrap ${isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4'}`}
             style={{ textShadow: '0 0 8px rgba(255,138,101,0.4)' }}
           >
-            Ears (Mic)
+            Hand <br /> (MCP Server)
           </div>
           {/* Line */}
           <div 
             className="h-[1px] bg-gradient-to-l from-[#FF8A65] to-transparent transition-all duration-700 ease-out"
             style={{
-              width: isHovered ? '100px' : '0px',
+              width: isHovered ? '50px' : '0px',
               boxShadow: isHovered ? '0 0 10px #FF8A65, 0 0 20px rgba(255,138,101,0.4)' : 'none',
             }}
           />
         </div>
+
+
 
         <h1 
           className={`text-[8rem] font-black tracking-tight leading-[0.8] text-center select-none transition-all duration-500 cursor-default ${isHovered ? 'opacity-100' : 'opacity-0'}`}
@@ -201,7 +203,7 @@ export const Hero: React.FC = () => {
             transform: isHovered ? 'scale(1.05)' : 'scale(1)',
           }}
         >
-          AURA <br />Core
+          AURA
         </h1>
       </div>
 

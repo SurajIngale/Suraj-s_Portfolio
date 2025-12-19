@@ -385,53 +385,46 @@ export const Presentation: React.FC = () => {
                 style={{ scale: panelScale, opacity: panelOpacity }}
                 className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px] z-40 flex items-center justify-center p-12"
               >
-                 <div className="grid grid-cols-2 gap-5 w-full max-w-6xl">
+                 <div className="grid grid-cols-2 gap-8 w-full max-w-7xl">
                     {[
                       { 
                         icon: Search, 
                         title: "Intelligence & Research", 
-                        tools: [
-                          { name: "get_search_results", desc: "Google searches & live content scraping" },
-                          { name: "get_weather", desc: "Real-time weather data for any location" },
+                        features: [
+                          "Live web search with real-time data extraction",
+                          "Context-aware insights from public and dynamic sources"
                         ],
-                        status: "2 Tools", 
+                        status: "Capabilities", 
                         color: "blue" 
                       },
                       { 
                         icon: FolderOpen, 
                         title: "File & System Management", 
-                        tools: [
-                          { name: "create_folder", desc: "Creates new directories" },
-                          { name: "create_file", desc: "Generates files with content" },
-                          { name: "edit_file", desc: "Modifies existing files" },
-                          { name: "list_files", desc: "Scans directory contents" },
-                          { name: "read_file", desc: "Reads any file" },
+                        features: [
+                          "Create, read, update, and organize files & folders",
+                          "Full directory scanning with safe system-level access"
                         ],
-                        status: "5 Tools", 
+                        status: "Operations", 
                         color: "green" 
                       },
                       { 
                         icon: Command, 
-                        title: "Desktop Control", 
-                        tools: [
-                          { name: "open_application", desc: "Launches apps (Firefox, VS Code, Spotify)" },
-                          { name: "close_application", desc: "Force-closes running apps" },
-                          { name: "open_website", desc: "Opens URLs in default browser" },
-                          { name: "lock_screen", desc: "Instantly locks your desktop" },
-                          { name: "take_screenshot", desc: "Captures screen snapshots" },
+                        title: "Hands-Free System Control", 
+                        features: [
+                          "Launch, manage, and close desktop applications",
+                          "Control browser navigation, screen actions, and system state"
                         ],
-                        status: "5 Tools", 
+                        status: "Control", 
                         color: "purple" 
                       },
                       { 
                         icon: Brain, 
                         title: "Vision & Audio Control", 
-                        tools: [
-                          { name: "set_system_volume", desc: "Adjusts master volume (0–100)" },
-                          { name: "set_resolution_boost", desc: "Switches vision resolution (640px/1024px)" },
-                          { name: "stop_video_stream", desc: "Closes camera or screen share" },
+                        features: [
+                          "Adjust system volume and visual resolution in real time",
+                          "Manage camera, screen streams, and visual output"
                         ],
-                        status: "3 Tools", 
+                        status: "Output", 
                         color: "primary" 
                       },
                     ].map((item, i) => (
@@ -440,45 +433,52 @@ export const Presentation: React.FC = () => {
                         initial={{ y: 20, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ delay: i * 0.1 }}
-                        className="bg-slate-900/80 backdrop-blur-xl border border-white/10 p-5 rounded-2xl hover:border-primary/50 hover:bg-slate-800/90 transition-all group cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.5)] flex flex-col"
+                        className="bg-slate-900/60 backdrop-blur-3xl border border-white/10 p-10 rounded-[2.5rem] hover:border-primary/50 hover:bg-slate-800/80 transition-all duration-500 group cursor-pointer shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col min-h-[280px] relative overflow-hidden"
                       >
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center gap-3">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border border-white/5 shadow-lg shrink-0 ${
-                              item.color === 'green' ? 'bg-green-500/10 text-green-400' :
-                              item.color === 'blue' ? 'bg-blue-500/10 text-blue-400' :
-                              item.color === 'purple' ? 'bg-purple-500/10 text-purple-400' :
-                              'bg-primary/10 text-primary-light'
+                        {/* Hover Gradient Background */}
+                        <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-br ${
+                          item.color === 'green' ? 'from-green-500' :
+                          item.color === 'blue' ? 'from-blue-500' :
+                          item.color === 'purple' ? 'from-purple-500' :
+                          'from-primary'
+                        } to-transparent`} />
+
+                        <div className="flex items-center justify-between mb-8 relative z-10">
+                          <div className="flex items-center gap-5">
+                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border border-white/10 shadow-2xl shrink-0 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 ${
+                              item.color === 'green' ? 'bg-green-500/15 text-green-400' :
+                              item.color === 'blue' ? 'bg-blue-500/15 text-blue-400' :
+                              item.color === 'purple' ? 'bg-purple-500/15 text-purple-400' :
+                              'bg-primary/15 text-primary-light'
                             }`}>
-                              <item.icon size={20} />
+                              <item.icon size={28} />
                             </div>
-                            <h3 className="text-white font-bold text-base group-hover:text-primary-light transition-colors">{item.title}</h3>
+                            <h3 className="text-white font-black text-2xl tracking-tight group-hover:text-primary-light transition-colors duration-300">{item.title}</h3>
                           </div>
-                          <div className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide shrink-0 ${
-                            item.color === 'green' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
-                            item.color === 'blue' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
-                            item.color === 'purple' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' :
-                            'bg-primary/10 text-primary-light border border-primary/20'
+                          <div className={`text-[11px] font-black px-4 py-1.5 rounded-full uppercase tracking-[0.15em] shrink-0 border transition-all duration-300 ${
+                            item.color === 'green' ? 'bg-green-500/10 text-green-400 border-green-500/20 group-hover:bg-green-500/20' :
+                            item.color === 'blue' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20 group-hover:bg-blue-500/20' :
+                            item.color === 'purple' ? 'bg-purple-500/10 text-purple-400 border-purple-500/20 group-hover:bg-purple-500/20' :
+                            'bg-primary/10 text-primary-light border-primary/20 group-hover:bg-primary/20'
                           }`}>
                             {item.status}
                           </div>
                         </div>
-                        <div className="flex-1 space-y-1.5">
-                          {item.tools.map((tool, j) => (
-                            <div key={j} className="flex items-start gap-2 text-xs">
-                              <span className={`font-mono font-medium shrink-0 ${
-                                item.color === 'green' ? 'text-green-400' :
-                                item.color === 'blue' ? 'text-blue-400' :
-                                item.color === 'purple' ? 'text-purple-400' :
-                                'text-primary-light'
-                              }`}>{tool.name}</span>
-                              <span className="text-slate-500">—</span>
-                              <span className="text-slate-400 leading-tight">{tool.desc}</span>
+                        <div className="flex-1 space-y-4 relative z-10">
+                          {item.features.map((feature, j) => (
+                            <div key={j} className="flex items-start gap-4 text-sm leading-relaxed text-slate-300 group-hover:text-white transition-colors duration-300">
+                              <div className={`w-2 h-2 rounded-full mt-2 shrink-0 shadow-[0_0_10px_rgba(255,255,255,0.2)] ${
+                                item.color === 'green' ? 'bg-green-500/60' :
+                                item.color === 'blue' ? 'bg-blue-500/60' :
+                                item.color === 'purple' ? 'bg-purple-500/60' :
+                                'bg-primary/60'
+                              }`} />
+                              {feature}
                             </div>
                           ))}
                         </div>
-                        <div className="mt-3 h-0.5 w-full bg-white/5 rounded-full overflow-hidden">
-                          <div className={`h-full rounded-full w-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ${
+                        <div className="mt-8 h-1 w-full bg-white/5 rounded-full overflow-hidden relative z-10">
+                          <div className={`h-full rounded-full w-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-700 ease-out ${
                              item.color === 'green' ? 'bg-green-500' :
                              item.color === 'blue' ? 'bg-blue-500' :
                              item.color === 'purple' ? 'bg-purple-500' :

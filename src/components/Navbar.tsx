@@ -21,11 +21,11 @@ export const Navbar = ({ }: NavbarProps) => {
   });
 
   const navLinks = [
-    { name: 'Why Aura', href: '#robot-showcase' },
-    { name: 'Demo', href: '#presentation' },
-    { name: 'Architecture', href: '#architecture' },
-    { name: 'Business', href: '#business-model' },
-    { name: 'Team', href: '#team' },
+    { name: 'Desirability', href: '#robot-showcase' },
+    { name: 'Usability', href: '#presentation' },
+    { name: 'Technical Excellence', href: '#architecture' },
+    { name: 'Viability', href: '#business-model' },
+    { name: 'Teamwork', href: '#team' },
   ];
 
   // Intersection Observer to detect active section on scroll

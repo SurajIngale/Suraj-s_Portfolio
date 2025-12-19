@@ -97,8 +97,7 @@ export const TechnicalArchitecture: React.FC = () => {
             {/* Ambient Glow Surround */}
             <div className="absolute -inset-10 bg-primary/10 blur-[120px] rounded-full opacity-50 group-hover:opacity-100 transition duration-1000" />
             
-            <motion.div
-              style={{ y: y2 }}
+            <div
               className="relative p-1 rounded-[2.5rem] bg-gradient-to-b from-white/10 to-transparent border border-white/10 shadow-2xl"
             >
               <img 
@@ -106,7 +105,7 @@ export const TechnicalArchitecture: React.FC = () => {
                 alt="Technical Architecture" 
                 className="w-full h-auto rounded-[2.3rem] shadow-[0_0_100px_rgba(0,0,0,0.9)]"
               />
-            </motion.div>
+            </div>
           </motion.div>
         </motion.div>
       </div>

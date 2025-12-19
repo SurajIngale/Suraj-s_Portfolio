@@ -132,7 +132,7 @@ export const DemoVideo: React.FC = () => {
           <div className="absolute -bottom-6 -right-6 px-4 py-2 bg-slate-900/80 backdrop-blur-xl border border-white/10 rounded-xl shadow-xl z-20">
              <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                <span className="text-[10px] font-bold text-white tracking-[0.2em] uppercase">4K ULTRA HD</span>
+                <span className="text-[10px] font-bold text-white tracking-[0.2em] uppercase">Demo Video</span>
              </div>
           </div>
         </motion.div>
