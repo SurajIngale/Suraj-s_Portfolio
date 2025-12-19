@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { Play, Shield, Sparkles } from 'lucide-react';
+import { Play, Shield, Sparkles, RotateCcw, RotateCw } from 'lucide-react';
 
 export const DemoVideo: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -24,6 +26,38 @@ export const DemoVideo: React.FC = () => {
       }
       setIsPlaying(!isPlaying);
     }
+  };
+
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) {
+      setDuration(videoRef.current.duration);
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const time = parseFloat(e.target.value);
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      setCurrentTime(time);
+    }
+  };
+
+  const skip = (amount: number) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime += amount;
+    }
+  };
+
+  const formatTime = (time: number) => {
+    const minutes = Math.floor(time / 60);
+    const seconds = Math.floor(time % 60);
+    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
   return (
@@ -72,11 +106,13 @@ export const DemoVideo: React.FC = () => {
             <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
               <video 
                 ref={videoRef}
-                src="/assets/aurademo2.mp4"
+                src="/assets/aurademo.mp4"
                 className="w-full h-full object-cover"
                 loop
                 playsInline
                 onClick={togglePlay}
+                onTimeUpdate={handleTimeUpdate}
+                onLoadedMetadata={handleLoadedMetadata}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
               
@@ -106,13 +142,35 @@ export const DemoVideo: React.FC = () => {
                     <div className="text-sm font-bold text-white">Aura Core: Multimodal Intelligence Demo</div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-32 bg-white/10 rounded-full overflow-hidden">
-                    <motion.div 
-                      className="h-full bg-primary"
-                      animate={{ width: isPlaying ? ["0%", "100%"] : "0%" }}
-                      transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-3 pointer-events-auto">
+                    <button 
+                      onClick={() => skip(-10)}
+                      className="text-white/70 hover:text-primary-light transition-colors"
+                      title="Rewind 10s"
+                    >
+                      <RotateCcw size={20} />
+                    </button>
+                    <button 
+                      onClick={() => skip(10)}
+                      className="text-white/70 hover:text-primary-light transition-colors"
+                      title="Forward 10s"
+                    >
+                      <RotateCw size={20} />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-3 pointer-events-auto min-w-[200px]">
+                    <span className="text-[10px] font-mono text-slate-400 w-8">{formatTime(currentTime)}</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max={duration || 0}
+                      step="0.1"
+                      value={currentTime}
+                      onChange={handleSeek}
+                      className="flex-1 h-1 bg-white/10 rounded-full appearance-none cursor-pointer accent-primary hover:bg-white/20 transition-all"
                     />
+                    <span className="text-[10px] font-mono text-slate-400 w-8">{formatTime(duration)}</span>
                   </div>
                   <span className="text-[10px] font-mono text-slate-400">{isPlaying ? 'LIVE' : 'PAUSED'}</span>
                 </div>
