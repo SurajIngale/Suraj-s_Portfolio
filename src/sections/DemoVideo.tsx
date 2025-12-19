@@ -1,9 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { Play, Shield, Zap, Sparkles } from 'lucide-react';
+import { Play, Shield, Sparkles } from 'lucide-react';
 
 export const DemoVideo: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start end", "end start"]
@@ -11,6 +14,17 @@ export const DemoVideo: React.FC = () => {
 
   const scale = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [0.8, 1, 1, 0.8]);
   const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
 
   return (
     <section id="demo-video" ref={containerRef} className="relative py-24 bg-black overflow-hidden">
@@ -54,32 +68,41 @@ export const DemoVideo: React.FC = () => {
         >
           {/* Video Container Shell */}
           <div className="relative aspect-video rounded-[2rem] overflow-hidden border border-white/10 bg-slate-900/50 backdrop-blur-3xl shadow-[0_0_80px_rgba(0,0,0,0.8)] transition-all duration-700 group-hover:border-primary/30">
-            {/* Mock Video content (Placeholder) */}
+            {/* Video content */}
             <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
-              <img 
-                src="https://images.unsplash.com/photo-1639322537228-f710d846310a?q=80&w=2000&auto=format&fit=crop" 
-                alt="Aura Preview" 
-                className="w-full h-full object-cover opacity-60 grayscale group-hover:grayscale-0 transition-all duration-1000"
+              <video 
+                ref={videoRef}
+                src="/assets/demo.mp4"
+                className="w-full h-full object-cover"
+                loop
+                playsInline
+                onClick={togglePlay}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
               
-              {/* Play Button Overlay */}
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                className="relative z-20 w-24 h-24 flex items-center justify-center rounded-full bg-primary/20 border border-primary/40 backdrop-blur-xl text-primary-light shadow-[0_0_40px_rgba(0,212,200,0.3)] group-hover:bg-primary group-hover:text-black transition-all duration-500"
-              >
-                <Play fill="currentColor" size={32} className="ml-1" />
-              </motion.button>
+              {/* Play Button Overlay - shows when paused */}
+              {!isPlaying && (
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={togglePlay}
+                  className="absolute z-20 w-24 h-24 flex items-center justify-center rounded-full bg-primary/20 border border-primary/40 backdrop-blur-xl text-primary-light shadow-[0_0_40px_rgba(0,212,200,0.3)] hover:bg-primary hover:text-black transition-all duration-500"
+                >
+                  <Play fill="currentColor" size={32} className="ml-1" />
+                </motion.button>
+              )}
 
-              {/* Video UI Elements (Mock) */}
-              <div className="absolute bottom-8 left-8 right-8 flex items-center justify-between z-10">
+              {/* Video UI Elements */}
+              <div className="absolute bottom-8 left-8 right-8 flex items-center justify-between z-10 pointer-events-none">
                 <div className="flex items-center gap-4">
                   <div className="w-10 h-10 rounded-lg bg-white/5 backdrop-blur-md flex items-center justify-center border border-white/10">
                     <Shield size={18} className="text-primary-light" />
                   </div>
                   <div>
-                    <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">Currently Playing</div>
+                    <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">{isPlaying ? 'Now Playing' : 'Click to Play'}</div>
                     <div className="text-sm font-bold text-white">Aura Core: Multimodal Intelligence Demo</div>
                   </div>
                 </div>
@@ -87,11 +110,11 @@ export const DemoVideo: React.FC = () => {
                   <div className="h-1.5 w-32 bg-white/10 rounded-full overflow-hidden">
                     <motion.div 
                       className="h-full bg-primary"
-                      animate={{ width: ["0%", "70%"] }}
-                      transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
+                      animate={{ width: isPlaying ? ["0%", "100%"] : "0%" }}
+                      transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
                     />
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400">02:14 / 03:45</span>
+                  <span className="text-[10px] font-mono text-slate-400">{isPlaying ? 'LIVE' : 'PAUSED'}</span>
                 </div>
               </div>
             </div>
