@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { Play, Shield, Sparkles, RotateCcw, RotateCw } from 'lucide-react';
+import { Play, Shield, Sparkles, RotateCcw, RotateCw, Maximize } from 'lucide-react';
 
 export const DemoVideo: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const videoContainerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -60,6 +61,16 @@ export const DemoVideo: React.FC = () => {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
   };
 
+  const toggleFullscreen = () => {
+    if (videoContainerRef.current) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        videoContainerRef.current.requestFullscreen();
+      }
+    }
+  };
+
   return (
     <section id="demo-video" ref={containerRef} className="relative py-24 bg-black overflow-hidden">
       {/* Background ambient glow */}
@@ -101,7 +112,7 @@ export const DemoVideo: React.FC = () => {
           className="relative group max-w-5xl mx-auto"
         >
           {/* Video Container Shell */}
-          <div className="relative aspect-video rounded-[2rem] overflow-hidden border border-white/10 bg-slate-900/50 backdrop-blur-3xl shadow-[0_0_80px_rgba(0,0,0,0.8)] transition-all duration-700 group-hover:border-primary/30">
+          <div ref={videoContainerRef} className="relative aspect-video rounded-[2rem] overflow-hidden border border-white/10 bg-slate-900/50 backdrop-blur-3xl shadow-[0_0_80px_rgba(0,0,0,0.8)] transition-all duration-700 group-hover:border-primary/30">
             {/* Video content */}
             <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
               <video 
@@ -173,6 +184,13 @@ export const DemoVideo: React.FC = () => {
                     <span className="text-[10px] font-mono text-slate-400 w-8">{formatTime(duration)}</span>
                   </div>
                   <span className="text-[10px] font-mono text-slate-400">{isPlaying ? 'LIVE' : 'PAUSED'}</span>
+                  <button 
+                    onClick={toggleFullscreen}
+                    className="text-white/70 hover:text-primary-light transition-colors pointer-events-auto"
+                    title="Fullscreen"
+                  >
+                    <Maximize size={18} />
+                  </button>
                 </div>
               </div>
             </div>
