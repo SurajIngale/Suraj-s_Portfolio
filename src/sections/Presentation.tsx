@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { ThreeDWave } from '../components/ThreeDWave';
-import { Terminal, Cpu, Globe, Shield, Zap, FileCode, FolderOpen, Search, Command, Sparkles, Monitor, Brain } from 'lucide-react';
+import { Terminal, Cpu, Globe, Zap, FileCode, FolderOpen, Search, Command, Sparkles, Monitor, Brain } from 'lucide-react';
 
 export const Presentation: React.FC = () => {
   const targetRef = useRef<HTMLDivElement>(null);
@@ -385,55 +385,76 @@ export const Presentation: React.FC = () => {
                 style={{ scale: panelScale, opacity: panelOpacity }}
                 className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px] z-40 flex items-center justify-center p-12"
               >
-                 <div className="grid grid-cols-2 gap-6 w-full max-w-5xl">
+                 <div className="grid grid-cols-2 gap-5 w-full max-w-6xl">
                     {[
-                     { 
-  icon: FolderOpen, 
-  title: "Smart File Organizer", 
-  desc: "Sorted 1,240 files into context-aware folders automatically.", 
-  status: "Completed", 
-  color: "green" 
-},
-{ 
-  icon: Shield, 
-  title: "Security Audit", 
-  desc: "Scanned 2,450 files. No vulnerabilities detected.", 
-  status: "Secure", 
-  color: "blue" 
-},
-{ 
-  icon: Search, 
-  title: "Intelligent Search", 
-  desc: "Found 3 relevant documents for 'Q3 Report' across all apps.", 
-  status: "3 Results", 
-  color: "purple" 
-},
-{ 
-  icon: Brain, 
-  title: "Contextual Memory", 
-  desc: "Recalled your last workspace and prepared the system instantly.", 
-  status: "Active", 
-  color: "primary" 
-}
-,
+                      { 
+                        icon: Search, 
+                        title: "Intelligence & Research", 
+                        tools: [
+                          { name: "get_search_results", desc: "Google searches & live content scraping" },
+                          { name: "get_weather", desc: "Real-time weather data for any location" },
+                        ],
+                        status: "2 Tools", 
+                        color: "blue" 
+                      },
+                      { 
+                        icon: FolderOpen, 
+                        title: "File & System Management", 
+                        tools: [
+                          { name: "create_folder", desc: "Creates new directories" },
+                          { name: "create_file", desc: "Generates files with content" },
+                          { name: "edit_file", desc: "Modifies existing files" },
+                          { name: "list_files", desc: "Scans directory contents" },
+                          { name: "read_file", desc: "Reads any file" },
+                        ],
+                        status: "5 Tools", 
+                        color: "green" 
+                      },
+                      { 
+                        icon: Command, 
+                        title: "Desktop Control", 
+                        tools: [
+                          { name: "open_application", desc: "Launches apps (Firefox, VS Code, Spotify)" },
+                          { name: "close_application", desc: "Force-closes running apps" },
+                          { name: "open_website", desc: "Opens URLs in default browser" },
+                          { name: "lock_screen", desc: "Instantly locks your desktop" },
+                          { name: "take_screenshot", desc: "Captures screen snapshots" },
+                        ],
+                        status: "5 Tools", 
+                        color: "purple" 
+                      },
+                      { 
+                        icon: Brain, 
+                        title: "Vision & Audio Control", 
+                        tools: [
+                          { name: "set_system_volume", desc: "Adjusts master volume (0–100)" },
+                          { name: "set_resolution_boost", desc: "Switches vision resolution (640px/1024px)" },
+                          { name: "stop_video_stream", desc: "Closes camera or screen share" },
+                        ],
+                        status: "3 Tools", 
+                        color: "primary" 
+                      },
                     ].map((item, i) => (
                       <motion.div 
                         key={i}
                         initial={{ y: 20, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ delay: i * 0.1 }}
-                        className="bg-slate-900/80 backdrop-blur-xl border border-white/10 p-6 rounded-2xl hover:border-primary/50 hover:bg-slate-800/90 transition-all group cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.5)] flex flex-col justify-between"
+                        className="bg-slate-900/80 backdrop-blur-xl border border-white/10 p-5 rounded-2xl hover:border-primary/50 hover:bg-slate-800/90 transition-all group cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.5)] flex flex-col"
                       >
-                        <div className="flex items-start justify-between mb-4">
-                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center border border-white/5 shadow-lg ${
-                            item.color === 'green' ? 'bg-green-500/10 text-green-400' :
-                            item.color === 'blue' ? 'bg-blue-500/10 text-blue-400' :
-                            item.color === 'purple' ? 'bg-purple-500/10 text-purple-400' :
-                            'bg-primary/10 text-primary-light'
-                          }`}>
-                            <item.icon size={24} />
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border border-white/5 shadow-lg shrink-0 ${
+                              item.color === 'green' ? 'bg-green-500/10 text-green-400' :
+                              item.color === 'blue' ? 'bg-blue-500/10 text-blue-400' :
+                              item.color === 'purple' ? 'bg-purple-500/10 text-purple-400' :
+                              'bg-primary/10 text-primary-light'
+                            }`}>
+                              <item.icon size={20} />
+                            </div>
+                            <h3 className="text-white font-bold text-base group-hover:text-primary-light transition-colors">{item.title}</h3>
                           </div>
-                          <div className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide ${
+                          <div className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide shrink-0 ${
                             item.color === 'green' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
                             item.color === 'blue' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
                             item.color === 'purple' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' :
@@ -442,11 +463,21 @@ export const Presentation: React.FC = () => {
                             {item.status}
                           </div>
                         </div>
-                        <div>
-                          <h3 className="text-white font-bold mb-2 text-lg group-hover:text-primary-light transition-colors">{item.title}</h3>
-                          <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
+                        <div className="flex-1 space-y-1.5">
+                          {item.tools.map((tool, j) => (
+                            <div key={j} className="flex items-start gap-2 text-xs">
+                              <span className={`font-mono font-medium shrink-0 ${
+                                item.color === 'green' ? 'text-green-400' :
+                                item.color === 'blue' ? 'text-blue-400' :
+                                item.color === 'purple' ? 'text-purple-400' :
+                                'text-primary-light'
+                              }`}>{tool.name}</span>
+                              <span className="text-slate-500">—</span>
+                              <span className="text-slate-400 leading-tight">{tool.desc}</span>
+                            </div>
+                          ))}
                         </div>
-                        <div className="mt-4 h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div className="mt-3 h-0.5 w-full bg-white/5 rounded-full overflow-hidden">
                           <div className={`h-full rounded-full w-full origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ${
                              item.color === 'green' ? 'bg-green-500' :
                              item.color === 'blue' ? 'bg-blue-500' :
