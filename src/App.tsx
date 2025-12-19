@@ -8,7 +8,7 @@ import { BootIntro } from './components/BootIntro';
 import { FutureEnhancements } from './sections/FutureEnhancements';
 import { BusinessModel } from './sections/BusinessModel';
 import { TechnicalArchitecture } from './sections/TechnicalArchitecture';
-import { DemoVideo } from './sections/DemoVideo';
+import DemoVideo from './sections/DemoVideo';
 import { TeamWork } from './sections/TeamWork';
 import { useState } from 'react';
 

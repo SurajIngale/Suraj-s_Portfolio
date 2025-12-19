@@ -72,7 +72,7 @@ export const DemoVideo: React.FC = () => {
             <div className="absolute inset-0 flex items-center justify-center bg-slate-950/40">
               <video 
                 ref={videoRef}
-                src="/assets/demo.mp4"
+                src="/assets/aurademo2.mp4"
                 className="w-full h-full object-cover"
                 loop
                 playsInline
@@ -153,3 +153,5 @@ export const DemoVideo: React.FC = () => {
     </section>
   );
 };
+
+export default DemoVideo;

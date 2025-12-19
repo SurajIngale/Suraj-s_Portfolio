@@ -34,7 +34,7 @@ export const Footer = () => {
   ];
 
   return (
-    <footer className="relative bg-black pt-32 pb-12 overflow-hidden">
+    <footer className="relative bg-black pt-20 pb-10 overflow-hidden">
       {/* Top Edge Aurora Line */}
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
       <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/20 via-purple-500/20 to-transparent blur-sm" />
@@ -47,7 +47,7 @@ export const Footer = () => {
       <div className="absolute inset-0 bg-[linear-gradient(rgba(18,24,38,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(18,24,38,0.05)_1px,transparent_1px)] bg-[size:100px_100px] pointer-events-none opacity-20" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 mb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 mb-12">
           
           {/* Brand & Newsletter Section */}
           <div className="lg:col-span-5 space-y-12">
@@ -141,27 +141,7 @@ export const Footer = () => {
               </div>
             ))}
             
-            {/* System Status Mockup */}
-            <div className="col-span-2 md:col-span-1">
-               <div className="p-6 rounded-3xl bg-slate-900/20 border border-white/5 space-y-4">
-                  <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">System Status</h4>
-                  <div className="space-y-3">
-                     {[
-                       { label: 'Neural Core', status: 'Online', color: 'bg-green-500' },
-                       { label: 'Vision Engine', status: 'Active', color: 'bg-green-500' },
-                       { label: 'Cloud Sync', status: '99.9%', color: 'bg-primary' }
-                     ].map((item, i) => (
-                       <div key={i} className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="text-slate-400">{item.label}</span>
-                          <div className="flex items-center gap-2">
-                             <div className={`w-1.5 h-1.5 rounded-full ${item.color} animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.4)]`} />
-                             <span className="text-white">{item.status}</span>
-                          </div>
-                       </div>
-                     ))}
-                  </div>
-               </div>
-            </div>
+
           </div>
         </div>
 

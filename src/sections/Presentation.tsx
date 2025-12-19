@@ -75,12 +75,18 @@ export const Presentation: React.FC = () => {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                className="flex items-center justify-center"
+                className="flex items-center justify-center p-8 relative group"
               >
-                <div className="relative">
-                  <Monitor className="w-24 h-24 text-primary-light drop-shadow-[0_0_30px_rgba(0,138,127,0.6)]" />
-                  <Sparkles className="w-12 h-12 text-primary absolute -top-2 -right-2 animate-pulse" />
-                </div>
+                {/* Glow Backdrop */}
+                <div className="absolute inset-0 bg-primary/20 blur-[60px] rounded-full animate-pulse transition-all duration-700 group-hover:bg-primary/30 group-hover:blur-[80px]" />
+                
+                {/* Glass Container */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent rounded-[3rem]" />
+                  
+                  <div className="relative">
+                    <Monitor className="w-28 h-28 text-white drop-shadow-[0_0_30px_rgba(0,255,240,0.8)] transition-transform duration-500 group-hover:scale-110" />
+                    <Sparkles className="w-14 h-14 text-primary-light absolute -top-4 -right-4 animate-pulse drop-shadow-[0_0_15px_rgba(0,255,240,0.6)]" />
+                  </div>
               </motion.div>
               
               <div className="space-y-4 relative">

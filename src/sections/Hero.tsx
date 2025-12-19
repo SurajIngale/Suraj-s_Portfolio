@@ -102,7 +102,7 @@ export const Hero: React.FC = () => {
         {/* Top Line & Label */}
         <div 
           className="absolute left-1/2 bottom-full -translate-x-1/2 flex flex-col items-center justify-end pointer-events-none"
-          style={{ height: '450px', paddingBottom: '20px' }}
+          style={{ height: '250px', paddingBottom: '20px' }}
         >
            {/* Label */}
            <div 
@@ -115,7 +115,7 @@ export const Hero: React.FC = () => {
           <div 
             className="w-[1px] bg-gradient-to-t from-[#4DB6AC] to-transparent transition-all duration-700 ease-out"
             style={{
-              height: isHovered ? '180px' : '0px',
+              height: isHovered ? '160px' : '0px',
               boxShadow: isHovered ? '0 0 10px #4DB6AC, 0 0 20px rgba(77,182,172,0.4)' : 'none',
             }}
           />
@@ -130,7 +130,7 @@ export const Hero: React.FC = () => {
           <div 
             className="h-[1px] bg-gradient-to-r from-[#FF8A65] to-transparent transition-all duration-700 ease-out"
             style={{
-              width: isHovered ? '150px' : '0px',
+              width: isHovered ? '50px' : '0px',
               boxShadow: isHovered ? '0 0 10px #FF8A65, 0 0 20px rgba(255,138,101,0.4)' : 'none',
             }}
           />
