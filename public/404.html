@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting — Suraj Ingale</title>
+    <script>
+      (function () {
+        var base = '/Suraj-s_Portfolio/';
+        var target = window.location.pathname.indexOf(base) === 0 ? base : '/';
+        window.location.replace(target + (window.location.hash || ''));
+      })();
+    </script>
+    <meta http-equiv="refresh" content="0; url=/Suraj-s_Portfolio/" />
+  </head>
+  <body></body>
+</html>
+

@@ -5,32 +5,30 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: {
-          DEFAULT: '#008A7F',
-          dark: '#006D64',
-          light: '#4DB6AC',
+        canvas: 'rgb(var(--bg-primary) / <alpha-value>)',
+        surface: {
+          DEFAULT: 'rgb(var(--bg-card) / <alpha-value>)',
+          secondary: 'rgb(var(--bg-secondary) / <alpha-value>)',
+        },
+        ink: {
+          DEFAULT: 'rgb(var(--text-primary) / <alpha-value>)',
+          secondary: 'rgb(var(--text-secondary) / <alpha-value>)',
+          muted: 'rgb(var(--text-muted) / <alpha-value>)',
         },
         accent: {
-          DEFAULT: '#FF8A65',
-        }
+          DEFAULT: 'rgb(var(--accent-primary) / <alpha-value>)',
+          hover: 'rgb(var(--accent-hover) / <alpha-value>)',
+          soft: 'rgb(var(--accent-soft) / <alpha-value>)',
+        },
+        line: 'rgb(var(--border-subtle) / <alpha-value>)',
       },
       fontFamily: {
+        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+        sans: ['"Inter"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
-      animation: {
-        'gradient': 'gradient 8s linear infinite',
-      },
-      keyframes: {
-        gradient: {
-          '0%, 100%': {
-            'background-size': '200% 200%',
-            'background-position': 'left center'
-          },
-          '50%': {
-            'background-size': '200% 200%',
-            'background-position': 'right center'
-          },
-        },
+      maxWidth: {
+        portfolio: '1280px',
       },
     },
   },

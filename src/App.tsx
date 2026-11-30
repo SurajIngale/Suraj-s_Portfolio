@@ -1,40 +1,46 @@
 import { useTheme } from './hooks/useTheme';
-import { Navbar } from './components/Navbar';
-import { Footer } from './components/Footer';
+import { Navbar } from './components/layout/Navbar';
+import { Footer } from './components/layout/Footer';
 import { Hero } from './sections/Hero';
-import { Presentation } from './sections/Presentation';
-import { RobotShowcase } from './sections/RobotShowcase';
-import { BootIntro } from './components/BootIntro';
-import { FutureEnhancements } from './sections/FutureEnhancements';
-import { BusinessModel } from './sections/BusinessModel';
-import { TechnicalArchitecture } from './sections/TechnicalArchitecture';
-import DemoVideo from './sections/DemoVideo';
-import { TeamWork } from './sections/TeamWork';
-import { useState } from 'react';
+import { Highlights } from './sections/Highlights';
+import { About } from './sections/About';
+import { Projects } from './sections/Projects';
+import { Experience } from './sections/Experience';
+import { Skills } from './sections/Skills';
+import { Workflow } from './sections/Workflow';
+import { EngineeringHighlights } from './sections/EngineeringHighlights';
+import { CurrentlyExploring } from './sections/CurrentlyExploring';
+import { Education } from './sections/Education';
+import { Contact } from './sections/Contact';
 
 function App() {
   const { theme, toggleTheme } = useTheme();
-  const [showIntro, setShowIntro] = useState(true);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-900 transition-colors">
-      {showIntro && <BootIntro onComplete={() => setShowIntro(false)} />}
-      <Navbar theme={theme} toggleTheme={toggleTheme} />
-      <main>
+    <div className="min-h-screen bg-canvas text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white dark:focus:text-slate-950"
+      >
+        Skip to main content
+      </a>
+
+      <Navbar theme={theme} onToggleTheme={toggleTheme} />
+
+      <main id="main-content">
         <Hero />
-        <RobotShowcase />
-        <Presentation />
-        <TechnicalArchitecture />
-        <BusinessModel />
-        <DemoVideo />
-        <TeamWork />
-        {/* <ProblemSolution /> */}
-        <FutureEnhancements />
-        {/* <Features /> */}
-        {/* <HowItWorks /> */}
-        {/* <Pricing /> */}
-        {/* <Download /> */}
+        <Highlights />
+        <About />
+        <Projects />
+        <Experience />
+        <Skills />
+        <Workflow theme={theme} />
+        <EngineeringHighlights />
+        <CurrentlyExploring />
+        <Education />
+        <Contact />
       </main>
+
       <Footer />
     </div>
   );

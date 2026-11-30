@@ -3,31 +3,68 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --bg-primary: 248 250 252;      /* #F8FAFC */
+    --bg-secondary: 241 245 249;    /* #F1F5F9 */
+    --bg-card: 255 255 255;         /* #FFFFFF */
+    --text-primary: 15 23 42;       /* #0F172A */
+    --text-secondary: 71 85 105;    /* #475569 */
+    --text-muted: 100 116 139;      /* #64748B */
+    --accent-primary: 15 118 110;   /* #0F766E */
+    --accent-hover: 13 148 136;     /* #0D9488 */
+    --accent-soft: 240 253 250;     /* #F0FDFA */
+    --border-subtle: 226 232 240;   /* #E2E8F0 */
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg-primary: 15 23 42;         /* #0F172A */
+    --bg-secondary: 17 24 39;       /* #111827 */
+    --bg-card: 30 41 59;            /* #1E293B */
+    --text-primary: 248 250 252;    /* #F8FAFC */
+    --text-secondary: 203 213 225;  /* #CBD5E1 */
+    --text-muted: 148 163 184;      /* #94A3B8 */
+    --accent-primary: 45 212 191;   /* #2DD4BF */
+    --accent-hover: 94 234 212;     /* #5EEAD4 */
+    --accent-soft: 19 78 74;        /* #134E4A */
+    --border-subtle: 51 65 85;      /* #334155 */
+    color-scheme: dark;
+  }
+
   html {
     scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   body {
-    @apply antialiased;
+    @apply bg-canvas text-ink antialiased transition-colors duration-300;
   }
 
-  * {
-    @apply scroll-smooth;
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
   }
 }
 
-@layer utilities {
-  .animate-gradient {
-    background-size: 200% auto;
-    animation: gradient 8s ease infinite;
+@layer components {
+  .section-container {
+    @apply mx-auto max-w-portfolio px-4 sm:px-6 lg:px-8;
   }
 
-  @keyframes gradient {
-    0%, 100% {
-      background-position: 0% 50%;
-    }
-    50% {
-      background-position: 100% 50%;
-    }
+  .section-padding {
+    @apply py-14 sm:py-20 lg:py-24;
+  }
+
+  .card-surface {
+    @apply rounded-2xl border border-line bg-surface shadow-sm transition-colors duration-200;
   }
 }

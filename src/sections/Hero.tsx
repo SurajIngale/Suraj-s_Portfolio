@@ -1,228 +1,245 @@
-import React, { useEffect, useRef, useState } from "react";
-import Spline from '@splinetool/react-spline';
-import { Logo } from "../components/Logo";
+import React, { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowDownRight, Github, Linkedin, Mail, MapPin, Sparkles } from 'lucide-react';
+import { PROFILE } from '../data/profile';
+import { ResumeButton } from '../components/ui/ResumeButton';
+
+const SPLINE_ROBOT_URL =
+  'https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/';
+
+const HeroStaticFallback: React.FC = () => (
+  <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-3xl border border-line bg-surface-secondary/70 p-8">
+    <div
+      className="pointer-events-none absolute inset-0 opacity-40 dark:opacity-25"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 30% 30%, rgb(var(--accent-primary) / 0.18), transparent 60%)',
+      }}
+    />
+    <div className="relative z-10 w-full max-w-sm space-y-4">
+      <div className="flex items-center justify-between border-b border-line pb-3">
+        <span className="font-mono text-xs text-accent">SYSTEM // ARCHITECTURE</span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+          <span className="h-2 w-2 rounded-full bg-accent" />
+          Active
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 font-mono text-xs">
+        <div className="rounded-xl border border-line bg-surface p-3.5">
+          <p className="text-ink-muted">Frontend</p>
+          <p className="mt-1 font-semibold text-ink">React · TS</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-3.5">
+          <p className="text-ink-muted">Backend</p>
+          <p className="mt-1 font-semibold text-ink">Node · Golang</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-3.5">
+          <p className="text-ink-muted">Database</p>
+          <p className="mt-1 font-semibold text-ink">PostgreSQL · Redis</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-3.5">
+          <p className="text-ink-muted">Security</p>
+          <p className="mt-1 font-semibold text-ink">JWT · RBAC</p>
+        </div>
+      </div>
+    </div>
+  </div>
+);
 
 export const Hero: React.FC = () => {
-  const splineWrapperRef = useRef<HTMLDivElement>(null);
-  const [isHovered, setIsHovered] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+  const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const [isRobotLoaded, setIsRobotLoaded] = useState(false);
 
   useEffect(() => {
-    const wrapper = splineWrapperRef.current;
-    if (!wrapper) return;
+    if (prefersReducedMotion) return;
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+    if (!isDesktop) return;
 
-    // Stop wheel events from reaching the Spline canvas
-    // This allows the browser to handle the default scroll behavior
-    const handleWheel = (e: WheelEvent) => {
-      e.stopPropagation();
-    };
+    const timer = window.setTimeout(() => {
+      setShouldLoad3D(true);
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [prefersReducedMotion]);
 
-    wrapper.addEventListener('wheel', handleWheel, { capture: true });
-    return () => wrapper.removeEventListener('wheel', handleWheel, { capture: true });
-  }, []);
+  const Container = prefersReducedMotion ? 'div' : motion.div;
 
   return (
     <section
       id="hero"
-      aria-label="Aura hero section"
-      className="relative w-full h-screen bg-black overflow-hidden"
+      aria-label="Introduction"
+      className="relative overflow-x-clip border-b border-line pt-24 pb-16 sm:pt-32 sm:pb-24 lg:pt-36 lg:pb-28"
     >
-      {/* Left Content Section */}
-      <div className="absolute z-20 top-1/2 -translate-y-1/2 left-16 md:left-56 max-w-xl pointer-events-none select-none">
-        {/* Subtle glow backdrop for text readability */}
-        <div className="absolute -inset-8 bg-black/40 blur-3xl rounded-full -z-10" />
-        
-        <h2 className="text-5xl md:text-6xl font-black tracking-tight mb-6 leading-[1.1]">
-          <span className="block text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.4)] mb-2">
-            Beyond Intelligence.
-          </span>
-          {/* Extraordinary Aurora Gradient for "Pure Presence" */}
-          <span 
-            className="block text-transparent bg-clip-text animate-pulse"
-            style={{
-              backgroundImage: 'linear-gradient(135deg, #00FFF0 0%, #4DB6AC 20%, #FF6B6B 40%, #FFE66D 60%, #4ECDC4 80%, #A855F7 100%)',
-              backgroundSize: '200% 200%',
-              animation: 'gradient-shift 4s ease infinite',
-              filter: 'drop-shadow(0 0 30px rgba(77,182,172,0.5)) drop-shadow(0 0 60px rgba(255,107,107,0.3))',
-            }}
+      {/* Subtle ambient background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] opacity-60 dark:opacity-40"
+        style={{
+          background:
+            'radial-gradient(ellipse 70% 50% at 65% 20%, rgb(var(--accent-primary) / 0.12), transparent 70%)',
+        }}
+      />
+
+      <div className="section-container">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* Left Column: Developer Identity & Actions */}
+          <Container
+            {...(!prefersReducedMotion && {
+              initial: { opacity: 0, y: 16 },
+              animate: { opacity: 1, y: 0 },
+              transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+            })}
+            className="lg:col-span-7"
           >
-            Pure Presence.
-          </span>
-        </h2>
-        
-        <div className="space-y-5">
-          <p className="text-xl md:text-2xl font-light text-white/90 tracking-wide leading-relaxed">
-            Meet{' '}
-            <span 
-              className="font-black text-transparent bg-clip-text px-1"
-              style={{
-                backgroundImage: 'linear-gradient(90deg, #00FFF0, #4DB6AC, #A855F7)',
-                textShadow: '0 0 30px rgba(77,182,172,0.8)',
-              }}
-            >
-              AURA
-            </span>
-            {' '}— the Advanced Unified Real-time Assistant.
-          </p>
-          <p className="text-lg text-slate-300/90 leading-relaxed font-light max-w-lg">
-            The AI that lives on your desktop, <span className="text-[#4ECDC4] font-medium">sees what you see</span>, and acts at the <span className="text-[#FFE66D] font-medium">speed of thought</span>.
-          </p>
-        </div>
-        
-        {/* Enhanced Decorative element & CTA */}
-        {/* <div className="mt-10 flex flex-wrap items-center gap-6">
-          <button
-            onClick={() => document.getElementById('demo-video')?.scrollIntoView({ behavior: 'smooth' })}
-            className="group flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-primary/20 to-purple-500/20 hover:from-primary/40 hover:to-purple-500/40 border border-primary/30 hover:border-primary rounded-full transition-all duration-500 pointer-events-auto shadow-[0_0_20px_rgba(0,212,200,0.2)] hover:shadow-[0_0_40px_rgba(0,212,200,0.4)]"
-          >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-purple-500 flex items-center justify-center text-white text-sm group-hover:scale-110 transition-transform shadow-lg">
-              ▶
+            <div className="mb-5 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3.5 py-1 font-mono text-xs font-medium text-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                {PROFILE.availability}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-sm text-ink-muted">
+                <MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                {PROFILE.shortLocation}
+              </span>
             </div>
-            <span className="text-base text-white font-bold tracking-tight group-hover:text-primary-light transition-colors">
-              Explore System Demo
-            </span>
-          </button>
-          
-          <div className="flex items-center gap-4">
-            <div className="h-1 w-16 bg-gradient-to-r from-[#00FFF0] via-[#A855F7] to-[#FF6B6B] rounded-full shadow-[0_0_15px_rgba(168,85,247,0.5)]" />
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-[#00FFF0] animate-pulse shadow-[0_0_10px_rgba(0,255,240,0.8)]" />
-              <span className="text-[#4DB6AC] text-xs font-bold tracking-[0.3em] uppercase">System Online</span>
+
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-accent sm:text-sm">
+              {PROFILE.heroIntro}
+            </p>
+
+            <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-6xl">
+              {PROFILE.name}
+            </h1>
+
+            <p className="mt-3 font-display text-xl font-semibold text-ink-secondary sm:text-2xl">
+              {PROFILE.title}
+            </p>
+
+            <p className="mt-4 flex items-center gap-2 text-base font-medium text-accent sm:text-lg">
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{PROFILE.tagline}</span>
+            </p>
+
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
+              {PROFILE.heroDescription}
+            </p>
+
+            {/* Primary Actions */}
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <a
+                href="#projects"
+                className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-hover dark:text-slate-950 sm:text-base"
+              >
+                <span>Explore My Work</span>
+                <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+
+              <ResumeButton variant="secondary" size="md" label="Download Resume" />
+            </div>
+
+            {/* Secondary Social / Contact Links */}
+            <div className="mt-8 flex flex-wrap items-center gap-5 border-t border-line pt-6">
+              <a
+                href={PROFILE.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-accent"
+              >
+                <Github className="h-4 w-4" aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href={PROFILE.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-accent"
+              >
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={`mailto:${PROFILE.email}`}
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink-secondary transition-colors hover:text-accent"
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span>{PROFILE.email}</span>
+              </a>
+            </div>
+          </Container>
+
+          {/* Right Column: Interactive 3D Robot Breakout (Desktop) / Clean Static Visual (Mobile & Fallback) */}
+          <div className="lg:col-span-5">
+            <div className="relative mx-auto h-[320px] w-full max-w-[460px] sm:h-[380px] lg:h-[460px] lg:max-w-none">
+              {shouldLoad3D ? (
+                <div className="relative h-full w-full">
+                  {/* Subtle Dark Mode Ambient Aura behind breakout silhouette for contrast */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-x-4 -top-8 bottom-4 z-0 opacity-0 transition-opacity duration-300 dark:opacity-100"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 62% 58% at 50% 42%, rgba(45, 212, 191, 0.2), rgba(148, 163, 184, 0.12) 48%, transparent 76%)',
+                    }}
+                  />
+
+                  {/* Layer 1 (Back): Recessed Background Frame with theme-adaptive studio backdrop */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-4 bottom-0 top-12 z-10 overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-slate-100/95 to-slate-200/70 shadow-sm transition-colors duration-300 dark:from-slate-700/75 dark:via-slate-800/90 dark:to-slate-900/95 sm:inset-x-6 sm:top-14"
+                  >
+                    <div
+                      className="absolute inset-0 opacity-80 transition-opacity duration-300 dark:opacity-0"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 40%, rgba(15, 118, 110, 0.16), transparent 72%)',
+                      }}
+                    />
+                    <div
+                      className="absolute inset-0 opacity-0 transition-opacity duration-300 dark:opacity-100"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 42%, rgba(45, 212, 191, 0.34), rgba(148, 163, 184, 0.28) 54%, transparent 80%)',
+                      }}
+                    />
+                  </div>
+
+                  {/* Loading Fallback inside the frame until iframe finishes */}
+                  {!isRobotLoaded && (
+                    <div className="absolute inset-x-4 bottom-0 top-12 z-20 sm:inset-x-6 sm:top-14">
+                      <HeroStaticFallback />
+                    </div>
+                  )}
+
+                  {/* Layer 2 (Foreground Breakout): mix-blend-multiply on the z-20 layer so white blends out against Layer 1 & page */}
+                  <div className="pointer-events-none absolute -inset-x-6 -top-10 bottom-0 z-20 overflow-hidden rounded-b-3xl mix-blend-multiply sm:-inset-x-10 sm:-top-12">
+                    <iframe
+                      src={SPLINE_ROBOT_URL}
+                      title="Interactive 3D Robot"
+                      loading="lazy"
+                      onLoad={() => setIsRobotLoaded(true)}
+                      className={`pointer-events-auto h-full w-full origin-center border-0 scale-[1.28] translate-y-6 transition-opacity duration-500 ${
+                        isRobotLoaded ? 'opacity-100' : 'opacity-0'
+                      }`}
+                      allow="autoplay; fullscreen"
+                    />
+                  </div>
+
+                  {/* Layer 3 (Front Lip): Bottom border depth lip so lower body tucks behind frame */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-4 bottom-0 z-30 h-6 rounded-b-3xl border-x border-b border-line bg-gradient-to-t from-slate-200/95 via-slate-100/40 to-transparent dark:from-slate-900 dark:via-slate-900/70 dark:to-transparent sm:inset-x-6"
+                  />
+
+                  <span className="pointer-events-none absolute bottom-3.5 right-8 z-30 rounded-full border border-line bg-surface/85 px-3 py-1 font-mono text-[11px] text-ink-secondary backdrop-blur-sm sm:right-10">
+                    Interactive 3D
+                  </span>
+                </div>
+              ) : (
+                <HeroStaticFallback />
+              )}
             </div>
           </div>
-        </div> */}
-      </div>
-
-      {/* Glowing AURA text in front of Spline with faded effect */}
-      <div 
-        className="absolute group transition-all duration-300 z-20 mix-blend-screen opacity-70"
-        style={{ top: '50%', left: '67%', transform: 'translate(-50%, -50%)' }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        {/* Top Line & Label */}
-        <div 
-          className="absolute left-1/2 bottom-full -translate-x-1/2 flex flex-col items-center justify-end pointer-events-none"
-          style={{ height: '250px', paddingBottom: '20px' }}
-        >
-           {/* Label */}
-           <div 
-            className={`text-[#4DB6AC] text-xs font-semibold tracking-[0.2em] uppercase mb-2 transition-all duration-700 ease-out whitespace-nowrap ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
-            style={{ textShadow: '0 0 8px rgba(77,182,172,0.4)' }}
-          >
-            Brain (LLM)
-          </div>
-          {/* Line */}
-          <div 
-            className="w-[1px] bg-gradient-to-t from-[#4DB6AC] to-transparent transition-all duration-700 ease-out"
-            style={{
-              height: isHovered ? '160px' : '0px',
-              boxShadow: isHovered ? '0 0 10px #4DB6AC, 0 0 20px rgba(77,182,172,0.4)' : 'none',
-            }}
-          />
-        </div>
-        
-        {/* Right Line & Label - Voice & Ears */}
-        <div 
-          className="absolute top-1/2 left-full -translate-y-1/2 flex flex-row items-center pointer-events-none"
-          style={{ width: '250px', paddingLeft: '10px' }}
-        >
-          {/* Line */}
-          <div 
-            className="h-[1px] bg-gradient-to-r from-[#FF8A65] to-transparent transition-all duration-700 ease-out"
-            style={{
-              width: isHovered ? '50px' : '0px',
-              boxShadow: isHovered ? '0 0 10px #FF8A65, 0 0 20px rgba(255,138,101,0.4)' : 'none',
-            }}
-          />
-           {/* Label */}
-           <div 
-            className={`text-[#FF8A65] text-xs font-semibold tracking-[0.2em] uppercase ml-2 transition-all duration-700 ease-out whitespace-nowrap ${isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'}`}
-            style={{ textShadow: '0 0 8px rgba(255,138,101,0.4)' }}
-          >
-            Voice & Ears <br /> (Speaker + Mic)
-          </div>
-        </div>
-        
-        {/* Bottom Line & Label */}
-        <div 
-          className="absolute left-1/2 top-full -translate-x-1/2 flex flex-col items-center justify-start pointer-events-none"
-          style={{ height: '290px', paddingTop: '20px' }}
-        >
-          {/* Line */}
-          <div 
-            className="w-[1px] bg-gradient-to-b from-[#4DB6AC] to-transparent transition-all duration-700 ease-out"
-            style={{
-              height: isHovered ? '160px' : '0px',
-              boxShadow: isHovered ? '0 0 10px #4DB6AC, 0 0 20px rgba(77,182,172,0.4)' : 'none',
-            }}
-          />
-           {/* Label */}
-           <div 
-            className={`text-[#4DB6AC] text-xs font-semibold tracking-[0.2em] uppercase mt-2 transition-all duration-700 ease-out whitespace-nowrap ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}
-            style={{ textShadow: '0 0 8px rgba(77,182,172,0.4)' }}
-          >
-             Eyes (Webcam + Screen)
-          </div>
-        </div>
-        
-        {/* Left Line & Label - Hand (MCP Server) */}
-        <div 
-          className="absolute top-1/2 right-full -translate-y-1/2 flex flex-row items-center justify-end pointer-events-none"
-          style={{ width: '220px', paddingRight: '10px' }}
-        >
-           {/* Label */}
-           <div 
-            className={`text-[#FF8A65] text-xs font-semibold tracking-[0.2em] uppercase mr-2 transition-all duration-700 ease-out whitespace-nowrap ${isHovered ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-4'}`}
-            style={{ textShadow: '0 0 8px rgba(255,138,101,0.4)' }}
-          >
-            Hand <br /> (MCP Server)
-          </div>
-          {/* Line */}
-          <div 
-            className="h-[1px] bg-gradient-to-l from-[#FF8A65] to-transparent transition-all duration-700 ease-out"
-            style={{
-              width: isHovered ? '50px' : '0px',
-              boxShadow: isHovered ? '0 0 10px #FF8A65, 0 0 20px rgba(255,138,101,0.4)' : 'none',
-            }}
-          />
-        </div>
-
-
-
-        <h1 
-          className={`text-[8rem] font-black tracking-tight leading-[0.8] text-center select-none transition-all duration-500 cursor-default ${isHovered ? 'opacity-100' : 'opacity-0'}`}
-          style={{
-            background: 'linear-gradient(to bottom, #ffffff, #4DB6AC, #008A7F)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            textShadow: isHovered 
-              ? '0 0 20px rgba(77,182,172, 0.5), 0 0 50px rgba(0, 138, 127, 0.3)'
-              : 'none',
-            filter: 'none',
-            transform: isHovered ? 'scale(1.05)' : 'scale(1)',
-          }}
-        >
-          AURA
-        </h1>
-      </div>
-
-      <div ref={splineWrapperRef} className="absolute inset-0 z-10">
-          <Spline scene="https://prod.spline.design/XG0RunundWTke0HU/scene.splinecode" />
-      </div>
-
-      <div className="absolute bottom-4 right-5 z-[9999] group cursor-pointer">
-        <div className="flex items-center gap-2 px-4 py-1 rounded-full bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 shadow-[0_0_15px_rgba(0,138,127,0.1)] transition-all duration-500 ease-out group-hover:scale-105 group-hover:bg-slate-900/80 group-hover:border-primary/50 group-hover:shadow-[0_0_30px_rgba(0,138,127,0.4)]">
-          <div className="transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110">
-            <Logo className="w-9 h-9 drop-shadow-[0_0_8px_rgba(0,138,127,0.5)]" />
-          </div>
-          <span className="text-lg font-bold tracking-[0.2em] bg-gradient-to-r from-white via-primary-light to-slate-300 bg-clip-text text-transparent drop-shadow-[0_0_5px_rgba(0,138,127,0.5)] transition-all duration-500 group-hover:drop-shadow-[0_0_12px_rgba(0,138,127,0.8)] group-hover:tracking-[0.25em]">
-            AURA
-          </span>
         </div>
       </div>
     </section>
   );
 };
-
-export default Hero;
