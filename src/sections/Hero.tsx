@@ -1,6 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDownRight, Github, Hand, Linkedin, Lock, Mail, MapPin, Sparkles } from 'lucide-react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
+import {
+  ArrowDownRight,
+  Code2,
+  Database,
+  Github,
+  Hand,
+  Linkedin,
+  Lock,
+  Mail,
+  MapPin,
+  Server,
+  Sparkles,
+} from 'lucide-react';
 import { PROFILE } from '../data/profile';
 import { MOTION_EASE } from '../components/motion/constants';
 import { MagneticWrap } from '../components/ui/MagneticWrap';
@@ -71,21 +90,54 @@ export const Hero: React.FC = () => {
   const [isRobotLoaded, setIsRobotLoaded] = useState(false);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const [isTouchOrbitActive, setIsTouchOrbitActive] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const tapStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   });
   const decorParallaxY = useTransform(scrollYProgress, [0, 1], [0, 48]);
+  const cardBackendY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [0, isDesktopViewport ? -14 : -5]
+  );
+  const cardFrontendY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [0, isDesktopViewport ? -22 : -7]
+  );
+  const cardDatabaseY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [0, isDesktopViewport ? -10 : -4]
+  );
+
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothPointerX = useSpring(pointerX, { stiffness: 120, damping: 20 });
+  const smoothPointerY = useSpring(pointerY, { stiffness: 120, damping: 20 });
+  const pointerXInvert = useTransform(smoothPointerX, (v) => -v * 0.75);
+  const pointerYInvert = useTransform(smoothPointerY, (v) => -v * 0.75);
 
   useEffect(() => {
-    const mq = window.matchMedia('(hover: none), (pointer: coarse)');
-    const update = () => setIsTouchDevice(mq.matches);
+    const touchMq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const desktopMq = window.matchMedia('(min-width: 1024px)');
+    const update = () => {
+      setIsTouchDevice(touchMq.matches);
+      setIsDesktopViewport(desktopMq.matches);
+    };
     update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
+    touchMq.addEventListener('change', update);
+    desktopMq.addEventListener('change', update);
+    return () => {
+      touchMq.removeEventListener('change', update);
+      desktopMq.removeEventListener('change', update);
+    };
   }, []);
 
   // Load interactive 3D robot across mobile, tablet, and desktop when WebGL is supported
@@ -114,20 +166,69 @@ export const Hero: React.FC = () => {
     return () => window.clearTimeout(timeout);
   }, [shouldLoad3D, isRobotLoaded]);
 
-  // Release touch orbit lock automatically when scrolling away from Hero
+  // Release touch orbit lock automatically when scrolling away or tapping outside the stage
   useEffect(() => {
-    if (!isTouchOrbitActive || !heroRef.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) {
-          setIsTouchOrbitActive(false);
-        }
-      },
-      { threshold: 0.2 }
-    );
-    observer.observe(heroRef.current);
-    return () => observer.disconnect();
+    if (!isTouchOrbitActive) return;
+
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      if (stageRef.current && !stageRef.current.contains(e.target as Node)) {
+        setIsTouchOrbitActive(false);
+      }
+    };
+
+    window.addEventListener('pointerdown', handleOutsidePointerDown);
+
+    const el = heroRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (el) {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) {
+            setIsTouchOrbitActive(false);
+          }
+        },
+        { threshold: 0.2 }
+      );
+      observer.observe(el);
+    }
+
+    return () => {
+      window.removeEventListener('pointerdown', handleOutsidePointerDown);
+      observer?.disconnect();
+    };
   }, [isTouchOrbitActive]);
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isTouchDevice || prefersReducedMotion || e.pointerType !== 'mouse' || !stageRef.current) {
+      return;
+    }
+    const rect = stageRef.current.getBoundingClientRect();
+    const normX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+    const normY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+    pointerX.set(Math.max(-1, Math.min(1, normX)) * 5);
+    pointerY.set(Math.max(-1, Math.min(1, normY)) * 4);
+  };
+
+  const handleStagePointerLeave = () => {
+    pointerX.set(0);
+    pointerY.set(0);
+  };
+
+  const handleTouchGuardDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    tapStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleTouchGuardUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = tapStartRef.current;
+    tapStartRef.current = null;
+    if (!start) return;
+    const dx = Math.abs(e.clientX - start.x);
+    const dy = Math.abs(e.clientY - start.y);
+    // Activate direct 3D interaction on tap without hijacking vertical scroll swipes
+    if (dx < 10 && dy < 10) {
+      setIsTouchOrbitActive(true);
+    }
+  };
 
   const itemMotion = (delay: number) =>
     prefersReducedMotion
@@ -140,6 +241,49 @@ export const Hero: React.FC = () => {
 
   const TextBlock = prefersReducedMotion ? 'div' : motion.div;
   const allowIframePointer = isRobotLoaded && (!isTouchDevice || isTouchOrbitActive);
+
+  const skillCards = [
+    {
+      id: 'backend',
+      title: 'Backend Engineering',
+      stack: 'Go · Node.js',
+      Icon: Server,
+      iconBg: 'bg-accent/12 text-accent border-accent/25',
+      hoverBorder: 'hover:border-accent/55',
+      floatClass: 'hero-float-a',
+      positionClass: 'left-1 top-1 sm:left-1 sm:top-3 lg:-left-6 lg:top-8',
+      scrollY: cardBackendY,
+      px: smoothPointerX,
+      py: smoothPointerY,
+    },
+    {
+      id: 'frontend',
+      title: 'Frontend Development',
+      stack: 'React · TypeScript',
+      Icon: Code2,
+      iconBg: 'bg-domain-sky/12 text-domain-sky border-domain-sky/25',
+      hoverBorder: 'hover:border-domain-sky/55',
+      floatClass: 'hero-float-b',
+      positionClass: 'right-1 top-[14%] sm:right-1 sm:top-[18%] lg:-right-5 lg:top-[35%]',
+      scrollY: cardFrontendY,
+      px: pointerXInvert,
+      py: pointerYInvert,
+    },
+    {
+      id: 'database',
+      title: 'Database Engineering',
+      stack: 'PostgreSQL · Redis',
+      Icon: Database,
+      iconBg: 'bg-domain-indigo/12 text-domain-indigo border-domain-indigo/25',
+      hoverBorder: 'hover:border-domain-indigo/55',
+      floatClass: 'hero-float-c',
+      positionClass:
+        'right-2 bottom-2.5 sm:right-3 sm:bottom-3.5 lg:left-[-1.25rem] lg:right-auto lg:bottom-16',
+      scrollY: cardDatabaseY,
+      px: smoothPointerX,
+      py: pointerYInvert,
+    },
+  ];
 
   return (
     <section
@@ -294,27 +438,16 @@ export const Hero: React.FC = () => {
             </TextBlock>
           </div>
 
-          {/* Right Column: Interactive 3D Robot Breakout across Mobile, Tablet, and Desktop */}
+          {/* Right Column: Interactive 3D Robot Breakout + Floating Skill Cards */}
           <div className="lg:col-span-5">
-            <div className="relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none">
+            <div
+              ref={stageRef}
+              onPointerMove={handleStagePointerMove}
+              onPointerLeave={handleStagePointerLeave}
+              className="relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none"
+            >
               {shouldLoad3D && !hasLoadFailed ? (
                 <div className="relative h-full w-full">
-                  {/* Minimal floating technology labels on spacious desktop */}
-                  <div
-                    aria-hidden="true"
-                    className="hero-float pointer-events-none absolute -left-3 top-20 z-30 hidden rounded-lg border border-line-strong/80 bg-surface-elevated/90 px-2.5 py-1 font-mono text-[11px] font-medium text-ink shadow-card backdrop-blur-md xl:inline-flex xl:items-center xl:gap-1.5"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                    TypeScript · React
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="hero-float-delayed pointer-events-none absolute -right-2 top-36 z-30 hidden rounded-lg border border-line-strong/80 bg-surface-elevated/90 px-2.5 py-1 font-mono text-[11px] font-medium text-ink shadow-card backdrop-blur-md xl:inline-flex xl:items-center xl:gap-1.5"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-domain-sky" />
-                    Golang · PostgreSQL
-                  </div>
-
                   {/* Subtle Dark Mode Ambient Aura behind upper breakout silhouette */}
                   <div
                     aria-hidden="true"
@@ -366,14 +499,25 @@ export const Hero: React.FC = () => {
                       src={SPLINE_ROBOT_URL}
                       title="Interactive 3D Robot"
                       loading="eager"
+                      tabIndex={allowIframePointer ? 0 : -1}
                       onLoad={() => setIsRobotLoaded(true)}
                       onError={() => setHasLoadFailed(true)}
                       className={`h-full w-full origin-center border-0 scale-[1.32] translate-y-7 transition-opacity duration-500 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
                         isRobotLoaded ? 'opacity-100' : 'opacity-0'
                       } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
-                      allow="autoplay; fullscreen"
+                      allow="autoplay; fullscreen; accelerometer; gyroscope"
                     />
                   </div>
+
+                  {/* Touch-safe tap-to-interact layer on mobile/tablet: vertical swipes scroll natively, tap activates direct 3D touch */}
+                  {isTouchDevice && isRobotLoaded && !isTouchOrbitActive && (
+                    <div
+                      aria-hidden="true"
+                      onPointerDown={handleTouchGuardDown}
+                      onPointerUp={handleTouchGuardUp}
+                      className="absolute inset-x-3 bottom-12 top-6 z-20 touch-pan-y bg-transparent"
+                    />
+                  )}
 
                   {/* Layer 3 (Front Lip): Clean crisp border on mobile/tablet without bottom blur; preserves desktop lip */}
                   <div
@@ -381,13 +525,60 @@ export const Hero: React.FC = () => {
                     className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-5 rounded-b-2xl border-x border-b border-line-strong/85 bg-transparent sm:inset-x-4 sm:h-6 sm:rounded-b-3xl lg:inset-x-6 lg:h-7 lg:bg-gradient-to-t lg:from-slate-200/95 lg:via-slate-100/45 lg:to-transparent lg:dark:from-slate-900 lg:dark:via-slate-900/75 lg:dark:to-transparent"
                   />
 
+                  {/* Asymmetric Floating Skill Cards positioned around the robot perimeter */}
+                  {skillCards.map((card, index) => {
+                    const CardIcon = card.Icon;
+                    return (
+                      <motion.div
+                        key={card.id}
+                        aria-hidden="true"
+                        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94 }}
+                        animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.45, delay: 0.25 + index * 0.08, ease: MOTION_EASE }}
+                        style={prefersReducedMotion ? undefined : { y: card.scrollY }}
+                        className={`absolute z-30 ${card.positionClass} ${
+                          isTouchDevice ? 'pointer-events-none' : 'pointer-events-auto'
+                        }`}
+                      >
+                        <motion.div
+                          style={
+                            prefersReducedMotion || isTouchDevice
+                              ? undefined
+                              : { x: card.px, y: card.py }
+                          }
+                        >
+                          <div
+                            className={`${card.floatClass} flex items-center gap-1.5 rounded-lg border border-line-strong/75 bg-surface-elevated/85 px-1.5 py-1 shadow-card backdrop-blur-md transition-all duration-300 sm:gap-2 sm:rounded-xl sm:px-2.5 sm:py-1.5 lg:gap-2.5 lg:rounded-2xl lg:px-3 lg:py-2 lg:hover:-translate-y-0.5 lg:hover:shadow-card-hover ${card.hoverBorder}`}
+                          >
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-md border sm:h-6 sm:w-6 sm:rounded-lg lg:h-7 lg:w-7 ${card.iconBg}`}
+                            >
+                              <CardIcon
+                                className="h-2.5 w-2.5 sm:h-3 sm:w-3 lg:h-3.5 lg:w-3.5"
+                                aria-hidden="true"
+                              />
+                            </span>
+                            <div className="min-w-0 leading-tight">
+                              <p className="whitespace-nowrap font-display text-[9px] font-semibold leading-[1.15] text-ink sm:text-[11px] lg:text-xs">
+                                {card.title}
+                              </p>
+                              <p className="whitespace-nowrap font-mono text-[8px] leading-[1.15] text-ink-muted sm:text-[9px] lg:text-[10px]">
+                                {card.stack}
+                              </p>
+                            </div>
+                          </div>
+                        </motion.div>
+                      </motion.div>
+                    );
+                  })}
+
                   {/* Scroll-safe Touch Interaction Toggle positioned bottom-left on touch devices to avoid robot/Spline badge overlap */}
                   {isTouchDevice && isRobotLoaded ? (
                     <button
                       type="button"
                       onClick={() => setIsTouchOrbitActive((prev) => !prev)}
                       aria-pressed={isTouchOrbitActive}
-                      className={`absolute bottom-2.5 left-5 z-30 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-medium shadow-sm transition-colors sm:bottom-3.5 sm:left-7 ${
+                      className={`absolute bottom-2.5 left-4 z-30 inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium shadow-sm transition-colors sm:bottom-3.5 sm:left-6 sm:min-h-[36px] sm:px-3 sm:text-[11px] ${
                         isTouchOrbitActive
                           ? 'border-accent/50 bg-accent text-white dark:text-slate-950'
                           : 'border-line-strong/85 bg-surface-elevated/95 text-ink-secondary hover:text-ink'

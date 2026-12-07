@@ -208,8 +208,44 @@ dialog.project-drawer::backdrop {
   }
 }
 
-/* Hero subtle ambient float for minimal floating tech pills */
-@keyframes subtle-float {
+/* Hero subtle ambient float for floating skill cards */
+@keyframes subtle-float-mobile-a {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes subtle-float-mobile-b {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes subtle-float-mobile-c {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.8px);
+  }
+}
+
+@keyframes subtle-float-a {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes subtle-float-b {
   0%, 100% {
     transform: translateY(0px);
   }
@@ -218,15 +254,41 @@ dialog.project-drawer::backdrop {
   }
 }
 
-.hero-float {
+@keyframes subtle-float-c {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3.5px);
+  }
+}
+
+.hero-float-a,
+.hero-float-b,
+.hero-float-c {
   transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hero-float {
-    animation: subtle-float 6s ease-in-out infinite;
+  .hero-float-a {
+    animation: subtle-float-mobile-a 7.2s ease-in-out infinite;
   }
-  .hero-float-delayed {
-    animation: subtle-float 7s ease-in-out 1.4s infinite;
+  .hero-float-b {
+    animation: subtle-float-mobile-b 8.4s ease-in-out 0.9s infinite;
+  }
+  .hero-float-c {
+    animation: subtle-float-mobile-c 9.2s ease-in-out 1.8s infinite;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-float-a {
+      animation: subtle-float-a 5.8s ease-in-out infinite;
+    }
+    .hero-float-b {
+      animation: subtle-float-b 6.9s ease-in-out 0.9s infinite;
+    }
+    .hero-float-c {
+      animation: subtle-float-c 7.7s ease-in-out 1.8s infinite;
+    }
   }
 }
