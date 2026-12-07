@@ -4,30 +4,46 @@
 
 @layer base {
   :root {
-    --bg-primary: 248 250 252;      /* #F8FAFC */
-    --bg-secondary: 241 245 249;    /* #F1F5F9 */
-    --bg-card: 255 255 255;         /* #FFFFFF */
-    --text-primary: 15 23 42;       /* #0F172A */
-    --text-secondary: 71 85 105;    /* #475569 */
-    --text-muted: 100 116 139;      /* #64748B */
-    --accent-primary: 15 118 110;   /* #0F766E */
-    --accent-hover: 13 148 136;     /* #0D9488 */
-    --accent-soft: 240 253 250;     /* #F0FDFA */
-    --border-subtle: 226 232 240;   /* #E2E8F0 */
+    --bg-primary: 247 248 250;       /* #F7F8FA Studio alabaster */
+    --bg-secondary: 238 241 245;     /* #EEF1F5 Soft studio surface */
+    --bg-card: 255 255 255;          /* #FFFFFF Crisp card */
+    --bg-elevated: 255 255 255;      /* #FFFFFF Elevated layer */
+    --text-primary: 11 18 32;        /* #0B1220 Deep ink */
+    --text-secondary: 71 85 105;     /* #475569 Slate 600 */
+    --text-muted: 100 116 139;       /* #64748B Slate 500 */
+    --accent-primary: 15 118 110;    /* #0F766E Brand teal */
+    --accent-hover: 13 148 136;      /* #0D9488 Teal hover */
+    --accent-soft: 230 247 245;      /* #E6F7F5 Soft teal wash */
+    --domain-indigo: 79 70 229;      /* #4F46E5 Enterprise indigo */
+    --domain-sky: 2 132 199;         /* #0284C7 Backend sky */
+    --domain-amber: 217 119 6;       /* #D97706 AI / Learning amber */
+    --domain-emerald: 5 150 105;     /* #059669 Validation emerald */
+    --border-subtle: 226 232 240;    /* #E2E8F0 Hairline */
+    --border-strong: 203 213 225;    /* #CBD5E1 Emphasized line */
+    --shadow-color: 15 23 42;
+    --grid-line: 15 23 42;
     color-scheme: light;
   }
 
   .dark {
-    --bg-primary: 15 23 42;         /* #0F172A */
-    --bg-secondary: 17 24 39;       /* #111827 */
-    --bg-card: 30 41 59;            /* #1E293B */
-    --text-primary: 248 250 252;    /* #F8FAFC */
-    --text-secondary: 203 213 225;  /* #CBD5E1 */
-    --text-muted: 148 163 184;      /* #94A3B8 */
-    --accent-primary: 45 212 191;   /* #2DD4BF */
-    --accent-hover: 94 234 212;     /* #5EEAD4 */
-    --accent-soft: 19 78 74;        /* #134E4A */
-    --border-subtle: 51 65 85;      /* #334155 */
+    --bg-primary: 11 15 23;          /* #0B0F17 Midnight graphite */
+    --bg-secondary: 17 24 39;        /* #111827 Deep slate */
+    --bg-card: 22 31 46;             /* #161F2E Elevated card */
+    --bg-elevated: 29 39 56;         /* #1D2738 Popover / drawer */
+    --text-primary: 248 250 252;     /* #F8FAFC Crisp light ink */
+    --text-secondary: 203 213 225;   /* #CBD5E1 Slate 300 */
+    --text-muted: 148 163 184;       /* #94A3B8 Slate 400 */
+    --accent-primary: 45 212 191;    /* #2DD4BF Luminous teal */
+    --accent-hover: 94 234 212;      /* #5EEAD4 Teal highlight */
+    --accent-soft: 19 78 74;         /* #134E4A Deep teal wash */
+    --domain-indigo: 129 140 248;    /* #818CF8 Enterprise indigo */
+    --domain-sky: 56 189 248;        /* #38BDF8 Backend sky */
+    --domain-amber: 251 191 36;      /* #FBBF24 AI / Learning amber */
+    --domain-emerald: 52 211 153;    /* #34D399 Validation emerald */
+    --border-subtle: 38 50 68;       /* #263244 Hairline */
+    --border-strong: 51 65 85;       /* #334155 Emphasized line */
+    --shadow-color: 2 6 23;
+    --grid-line: 148 163 184;
     color-scheme: dark;
   }
 
@@ -61,10 +77,121 @@
   }
 
   .section-padding {
-    @apply py-14 sm:py-20 lg:py-24;
+    @apply py-16 sm:py-20 lg:py-24;
   }
 
   .card-surface {
-    @apply rounded-2xl border border-line bg-surface shadow-sm transition-colors duration-200;
+    @apply rounded-2xl border border-line bg-surface shadow-card transition-all duration-300;
+  }
+
+  .blueprint-grid {
+    background-image:
+      linear-gradient(to right, rgb(var(--grid-line) / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--grid-line) / 0.045) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .dark .blueprint-grid {
+    background-image:
+      linear-gradient(to right, rgb(var(--grid-line) / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--grid-line) / 0.06) 1px, transparent 1px);
+  }
+
+  .dot-matrix {
+    background-image: radial-gradient(rgb(var(--grid-line) / 0.14) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .grain-overlay {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  }
+}
+
+/* Native CSS scroll-driven progress indicator with JS fallback */
+@keyframes grow-scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress-native {
+      transform-origin: 0 50%;
+      animation: grow-scroll-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Native dialog drawer animations */
+dialog.project-drawer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+}
+
+dialog.project-drawer::backdrop {
+  background: rgb(2 6 23 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.project-drawer[open] .drawer-panel {
+    animation: drawer-slide-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  @keyframes drawer-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
+
+/* Hero subtle ambient float for minimal floating tech pills */
+@keyframes subtle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.hero-float {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-float {
+    animation: subtle-float 6s ease-in-out infinite;
+  }
+  .hero-float-delayed {
+    animation: subtle-float 7s ease-in-out 1.4s infinite;
   }
 }

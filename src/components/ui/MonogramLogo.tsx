@@ -10,19 +10,23 @@ export const MonogramLogo: React.FC<MonogramLogoProps> = ({
   className = '',
 }) => {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    <span className={`group inline-flex items-center gap-2.5 ${className}`}>
       <span
         aria-hidden="true"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface font-display text-sm font-bold tracking-tight text-ink shadow-sm transition-colors"
+        className="relative inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-line-strong bg-surface font-display text-sm font-bold tracking-tight text-ink shadow-sm transition-all duration-300 group-hover:border-accent/60 group-hover:shadow-card"
       >
-        SI<span className="text-accent">.</span>
+        <span
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        />
+        <span className="relative transition-transform duration-300 group-hover:scale-105">
+          SI<span className="text-accent">.</span>
+        </span>
       </span>
       {showName && (
-        <span className="font-display text-base font-semibold tracking-tight text-ink sm:text-lg">
+        <span className="font-display text-base font-semibold tracking-tight text-ink transition-colors group-hover:text-accent sm:text-lg">
           Suraj Ingale
         </span>
       )}
     </span>
   );
 };
-

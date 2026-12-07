@@ -1,14 +1,24 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 interface WaveParticlesProps {
   isDark: boolean;
   active: boolean;
+  phaseIndex: number;
 }
 
-const WaveParticles: React.FC<WaveParticlesProps> = ({ isDark, active }) => {
+const PHASE_PALETTES = [
+  { light: '#0F766E', dark: '#2DD4BF' }, // 01 Understand — Brand Teal
+  { light: '#0284C7', dark: '#38BDF8' }, // 02 Design — Architecture Sky
+  { light: '#4F46E5', dark: '#818CF8' }, // 03 Develop — Systems Indigo
+  { light: '#059669', dark: '#34D399' }, // 04 Validate — Reliability Emerald
+];
+
+const WaveParticles: React.FC<WaveParticlesProps> = ({ isDark, active, phaseIndex }) => {
   const pointsRef = useRef<THREE.Points>(null);
+  const geometryRef = useRef<THREE.BufferGeometry>(null);
+  const targetPrimaryRef = useRef(new THREE.Color(isDark ? '#2DD4BF' : '#0F766E'));
 
   const count = 3200;
   const xRange = 46;
@@ -39,26 +49,20 @@ const WaveParticles: React.FC<WaveParticlesProps> = ({ isDark, active }) => {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uColorPrimary: { value: new THREE.Color(isDark ? '#2DD4BF' : '#0F766E') },
-      uColorSecondary: { value: new THREE.Color(isDark ? '#14B8A6' : '#0D9488') },
-      uColorDeep: { value: new THREE.Color(isDark ? '#0F766E' : '#115E59') },
+      uColorPrimary: { value: new THREE.Color('#0F766E') },
+      uColorSecondary: { value: new THREE.Color('#0D9488') },
+      uColorDeep: { value: new THREE.Color('#115E59') },
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
-  // Sync colors smoothly when theme changes
-  useMemo(() => {
-    uniforms.uColorPrimary.value.set(isDark ? '#2DD4BF' : '#0F766E');
+  // Sync theme and phase target colors safely in useEffect
+  useEffect(() => {
+    const palette = PHASE_PALETTES[phaseIndex] || PHASE_PALETTES[0];
+    targetPrimaryRef.current.set(isDark ? palette.dark : palette.light);
     uniforms.uColorSecondary.value.set(isDark ? '#14B8A6' : '#0D9488');
     uniforms.uColorDeep.value.set(isDark ? '#0F766E' : '#115E59');
-  }, [isDark, uniforms]);
-
-  useFrame((_, delta) => {
-    if (!active || !pointsRef.current) return;
-    uniforms.uTime.value += delta;
-    pointsRef.current.rotation.y += delta * 0.025;
-  });
+  }, [isDark, phaseIndex, uniforms]);
 
   const material = useMemo(
     () =>
@@ -111,9 +115,9 @@ const WaveParticles: React.FC<WaveParticlesProps> = ({ isDark, active }) => {
 
             float elevationFactor = clamp((vElevation + 2.5) / 5.0, 0.0, 1.0);
             vec3 color = mix(uColorDeep, uColorSecondary, vDepth);
-            color = mix(color, uColorPrimary, elevationFactor * 0.8);
+            color = mix(color, uColorPrimary, elevationFactor * 0.85);
 
-            gl_FragColor = vec4(color, alpha * vAlpha * 0.65);
+            gl_FragColor = vec4(color, alpha * vAlpha * 0.68);
           }
         `,
         transparent: true,
@@ -123,9 +127,25 @@ const WaveParticles: React.FC<WaveParticlesProps> = ({ isDark, active }) => {
     [uniforms]
   );
 
+  // Dispose Three.js GPU resources on unmount
+  useEffect(() => {
+    const geom = geometryRef.current;
+    return () => {
+      material.dispose();
+      geom?.dispose();
+    };
+  }, [material]);
+
+  useFrame((_, delta) => {
+    if (!active || !pointsRef.current) return;
+    uniforms.uTime.value += delta;
+    uniforms.uColorPrimary.value.lerp(targetPrimaryRef.current, Math.min(1, delta * 4));
+    pointsRef.current.rotation.y += delta * 0.025;
+  });
+
   return (
     <points ref={pointsRef} material={material}>
-      <bufferGeometry>
+      <bufferGeometry ref={geometryRef}>
         <bufferAttribute
           attach="attributes-position"
           count={particles.positions.length / 3}
@@ -152,20 +172,24 @@ const WaveParticles: React.FC<WaveParticlesProps> = ({ isDark, active }) => {
 interface ThreeDWaveProps {
   isDark?: boolean;
   active?: boolean;
+  phaseIndex?: number;
 }
 
-export const ThreeDWave: React.FC<ThreeDWaveProps> = ({ isDark = false, active = true }) => {
+export const ThreeDWave: React.FC<ThreeDWaveProps> = ({
+  isDark = false,
+  active = true,
+  phaseIndex = 0,
+}) => {
   return (
-    <div className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       <Canvas
         camera={{ position: [0, 4, 10], fov: 55 }}
         dpr={[1, 1.5]}
         gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
         frameloop={active ? 'always' : 'demand'}
       >
-        <WaveParticles isDark={isDark} active={active} />
+        <WaveParticles isDark={isDark} active={active} phaseIndex={phaseIndex} />
       </Canvas>
     </div>
   );
 };
-

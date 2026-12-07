@@ -1,3 +1,4 @@
+import { MotionConfig } from 'framer-motion';
 import { useTheme } from './hooks/useTheme';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -17,7 +18,8 @@ function App() {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-canvas text-ink">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white dark:focus:text-slate-950"
@@ -42,7 +44,8 @@ function App() {
       </main>
 
       <Footer />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
 

@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH || '/Suraj-s_Portfolio/',
+  // Vercel and local production builds are served from the domain root.
+  // GitHub Pages supplies its repository subpath in the deployment workflow.
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
   optimizeDeps: {
     exclude: ['lucide-react'],

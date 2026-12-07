@@ -29,7 +29,7 @@ export const PROJECTS: Project[] = [
     ],
     techStack: ['React', 'Node.js', 'TypeScript', 'PostgreSQL', 'Prisma ORM', 'Redis'],
     featured: true,
-    diagramType: 'fintech',
+    domain: 'fintech',
   },
   {
     id: 'nexgate',
@@ -58,7 +58,7 @@ export const PROJECTS: Project[] = [
     ],
     techStack: ['Golang', 'Fiber', 'GORM', 'PostgreSQL', 'React', 'JWT'],
     featured: true,
-    diagramType: 'society',
+    domain: 'society',
   },
   {
     id: 'minrotech',
@@ -86,7 +86,7 @@ export const PROJECTS: Project[] = [
     ],
     techStack: ['React', 'TypeScript', 'RBAC', 'Multi-Tenant', 'REST APIs'],
     featured: true,
-    diagramType: 'enterprise',
+    domain: 'enterprise',
     note: 'Includes production admin/onboarding modules alongside prototype-driven operational interfaces.',
   },
   {
@@ -115,7 +115,7 @@ export const PROJECTS: Project[] = [
     ],
     techStack: ['Electron.js', 'Gemini Live API', 'Three.js', 'WebSocket'],
     featured: true,
-    diagramType: 'ai',
+    domain: 'ai',
   },
   {
     id: 'mern-ecommerce',
@@ -133,7 +133,7 @@ export const PROJECTS: Project[] = [
     engineeringFocus: ['Full Stack Web', 'REST APIs', 'Authentication'],
     techStack: ['React', 'Node.js', 'Express.js', 'MongoDB'],
     featured: false,
-    diagramType: 'ecommerce',
+    domain: 'ecommerce',
   },
   {
     id: 'appointment-management',
@@ -151,7 +151,7 @@ export const PROJECTS: Project[] = [
     engineeringFocus: ['Scheduling Workflows', 'CRUD Operations', 'Authentication'],
     techStack: ['React', 'Node.js', 'Express.js', 'MongoDB'],
     featured: false,
-    diagramType: 'scheduling',
+    domain: 'scheduling',
   },
 ];
 

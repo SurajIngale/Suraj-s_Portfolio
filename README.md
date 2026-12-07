@@ -61,7 +61,7 @@ npm run preview      # Preview production build
 
 ## GitHub Pages Deployment
 
-The repository is configured in `vite.config.ts` with `base: process.env.VITE_BASE_PATH || '/Suraj-s_Portfolio/'` and deploys automatically via `.github/workflows/deploy.yml` on pushes to `main`.
+The default Vite base path is `/`, which supports local previews, Vercel, and custom domains. The GitHub Pages workflow sets `VITE_BASE_PATH=/Suraj-s_Portfolio/` during its build so repository-hosted assets continue to resolve correctly.
 
 ### Setup Steps on GitHub
 
@@ -75,3 +75,16 @@ The repository is configured in `vite.config.ts` with `base: process.env.VITE_BA
 When connecting a custom domain (e.g. `surajingale.dev`):
 1. Configure the custom domain in **Settings → Pages** and add `public/CNAME` if needed.
 2. Set `VITE_BASE_PATH: '/'` in `.github/workflows/deploy.yml` under the `Build production bundle` step's `env:`.
+
+## Vercel Deployment
+
+Vercel should use the standard project settings detected from this repository:
+
+- Framework preset: **Vite**
+- Build command: `npm run build`
+- Output directory: `dist`
+- Install command: `npm ci`
+
+No `VITE_BASE_PATH` environment variable is required on Vercel. If one already exists in the Vercel project, remove it or set it to `/`, then redeploy without the build cache.
+
+To change the generated `*.vercel.app` address, rename the project under **Vercel → Project Settings → General → Project Name**. A concise option such as `suraj-ingale` or `suraj-ingale-portfolio` is preferable if available. For a purchased domain, add it under **Project Settings → Domains** and follow Vercel's DNS instructions.

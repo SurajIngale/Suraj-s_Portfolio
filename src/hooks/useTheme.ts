@@ -12,13 +12,21 @@ const getInitialTheme = (): Theme => {
   }
 };
 
+const applyThemeToDocument = (theme: Theme) => {
+  const root = window.document.documentElement;
+  root.classList.remove('light', 'dark');
+  root.classList.add(theme);
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', theme);
+  }
+};
+
 export const useTheme = () => {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(theme);
+    applyThemeToDocument(theme);
     try {
       localStorage.setItem('theme', theme);
     } catch {
@@ -26,9 +34,36 @@ export const useTheme = () => {
     }
   }, [theme]);
 
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'theme' && (event.newValue === 'light' || event.newValue === 'dark')) {
+        setTheme(event.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, []);
+
+  const toggleTheme = useCallback(() => {
+    const nextTheme: Theme = theme === 'light' ? 'dark' : 'light';
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const docWithTransition = document as Document & {
+      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+    };
+
+    if (!prefersReducedMotion && typeof docWithTransition.startViewTransition === 'function') {
+      docWithTransition.startViewTransition(() => {
+        applyThemeToDocument(nextTheme);
+        setTheme(nextTheme);
+      });
+      return;
+    }
+
+    setTheme(nextTheme);
+  }, [theme]);
 
   return { theme, toggleTheme };
 };

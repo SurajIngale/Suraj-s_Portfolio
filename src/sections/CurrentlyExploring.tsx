@@ -1,12 +1,28 @@
 import React from 'react';
 import { Compass } from 'lucide-react';
 import { EXPLORING_TOPICS } from '../data/skills';
-import { SectionHeader } from '../components/ui/SectionHeader';
 import { Reveal } from '../components/motion/Reveal';
+import { SectionHeader } from '../components/ui/SectionHeader';
+import { SpotlightCard } from '../components/ui/SpotlightCard';
+
+const TOPIC_TRACKS = [
+  {
+    label: 'Systems & Concurrency',
+    topics: EXPLORING_TOPICS.slice(0, 2),
+  },
+  {
+    label: 'Distributed Backend',
+    topics: EXPLORING_TOPICS.slice(2, 7),
+  },
+  {
+    label: 'Infrastructure & AI',
+    topics: EXPLORING_TOPICS.slice(7),
+  },
+];
 
 export const CurrentlyExploring: React.FC = () => {
   return (
-    <section id="exploring" className="section-padding border-b border-line">
+    <section id="exploring" className="section-padding relative border-b border-line">
       <div className="section-container">
         <SectionHeader
           eyebrow="Currently Exploring"
@@ -15,27 +31,47 @@ export const CurrentlyExploring: React.FC = () => {
         />
 
         <Reveal>
-          <div className="card-surface p-6 sm:p-8">
-            <div className="mb-5 flex items-center gap-2.5 text-sm font-medium text-ink-secondary">
-              <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>Current learning focus & architecture exploration</span>
+          <SpotlightCard spotlightVar="--domain-amber" className="p-6 sm:p-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <div className="flex items-center gap-2.5 text-sm font-medium text-ink-secondary">
+                <Compass className="h-4 w-4 text-domain-amber" aria-hidden="true" />
+                <span>Active learning focus & architecture exploration</span>
+              </div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-domain-amber/30 bg-domain-amber/10 px-3 py-1 font-mono text-[11px] font-medium text-domain-amber">
+                <span className="h-1.5 w-1.5 rounded-full bg-domain-amber" aria-hidden="true" />
+                In Progress · Non-Production Track
+              </span>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
-              {EXPLORING_TOPICS.map((topic) => (
-                <span
-                  key={topic}
-                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface-secondary/70 px-3.5 py-2 font-mono text-xs font-medium text-ink sm:text-sm"
+            <div className="grid gap-6 md:grid-cols-3">
+              {TOPIC_TRACKS.map((track) => (
+                <div
+                  key={track.label}
+                  className="rounded-xl border border-line bg-canvas/70 p-4 sm:p-5"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-                  {topic}
-                </span>
+                  <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                    {track.label}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {track.topics.map((topic) => (
+                      <span
+                        key={topic}
+                        className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-xs font-medium text-ink transition-colors hover:border-domain-amber/50"
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-domain-amber"
+                          aria-hidden="true"
+                        />
+                        <span>{topic}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
+          </SpotlightCard>
         </Reveal>
       </div>
     </section>
   );
 };
-

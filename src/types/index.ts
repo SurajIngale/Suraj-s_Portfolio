@@ -17,6 +17,8 @@ export interface PhilosophyPrinciple {
 
 export type ProjectCategory = 'Professional Project' | 'Personal Project' | 'Internship Project';
 
+export type ProjectDomain = 'fintech' | 'society' | 'enterprise' | 'ai' | 'ecommerce' | 'scheduling';
+
 export interface Project {
   id: string;
   number: string;
@@ -29,7 +31,7 @@ export interface Project {
   engineeringFocus: string[];
   techStack: string[];
   featured: boolean;
-  diagramType: 'fintech' | 'society' | 'enterprise' | 'ai' | 'ecommerce' | 'scheduling';
+  domain: ProjectDomain;
   note?: string;
 }
 

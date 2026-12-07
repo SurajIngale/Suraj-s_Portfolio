@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
 
       - name: Install dependencies
@@ -39,12 +39,11 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
-        # For a future custom domain, set VITE_BASE_PATH: '/' here
+        env:
+          VITE_BASE_PATH: /Suraj-s_Portfolio/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

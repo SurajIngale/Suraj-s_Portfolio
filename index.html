@@ -9,7 +9,9 @@
       content="Suraj Ingale is a Full Stack Software Developer based in Pune, India, with experience in React, Node.js, TypeScript, Golang, PostgreSQL, and enterprise application development. Explore his professional experience, projects, and technical expertise."
     />
     <meta name="author" content="Suraj Ingale" />
-    <meta name="theme-color" content="#0F766E" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0F17" media="(prefers-color-scheme: dark)" />
 
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
@@ -45,6 +47,8 @@
           var root = document.documentElement;
           root.classList.remove('light', 'dark');
           root.classList.add(theme);
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', theme);
         } catch (e) {}
       })();
     </script>
