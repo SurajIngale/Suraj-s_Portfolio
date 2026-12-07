@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -12,7 +12,7 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 /**
  * Interactive card surface with cursor-following radial illumination on fine-pointer
- * hover devices. Mutates CSS variables directly on the DOM node to avoid re-renders.
+ * hover devices. Disabled on touch-only devices to avoid unnecessary layers/events.
  */
 export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   children,
@@ -25,10 +25,19 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   ...rest
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const [canHover, setCanHover] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const update = () => setCanHover(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     onPointerMove?.(e);
-    if (e.pointerType !== 'mouse') return;
+    if (!canHover || e.pointerType !== 'mouse') return;
     const node = cardRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
@@ -39,6 +48,7 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
 
   const handlePointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
     onPointerLeave?.(e);
+    if (!canHover) return;
     const node = cardRef.current;
     if (!node) return;
     node.style.setProperty('--spot-active', '0');
@@ -49,21 +59,22 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
   return (
     <Component
       ref={cardRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
+      onPointerMove={canHover ? handlePointerMove : onPointerMove}
+      onPointerLeave={canHover ? handlePointerLeave : onPointerLeave}
       className={`card-surface group relative overflow-hidden ${className}`}
       {...rest}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-px rounded-[inherit] transition-opacity duration-300"
-        style={{
-          opacity: 'var(--spot-active, 0)',
-          background: `radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(var(${spotlightVar}) / ${spotlightOpacity}), transparent 68%)`,
-        }}
-      />
+      {canHover && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-px rounded-[inherit] transition-opacity duration-300"
+          style={{
+            opacity: 'var(--spot-active, 0)',
+            background: `radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(var(${spotlightVar}) / ${spotlightOpacity}), transparent 68%)`,
+          }}
+        />
+      )}
       <div className="relative z-10 h-full">{children}</div>
     </Component>
   );
 };
-

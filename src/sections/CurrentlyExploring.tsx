@@ -31,38 +31,38 @@ export const CurrentlyExploring: React.FC = () => {
         />
 
         <Reveal>
-          <SpotlightCard spotlightVar="--domain-amber" className="p-6 sm:p-8">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-              <div className="flex items-center gap-2.5 text-sm font-medium text-ink-secondary">
-                <Compass className="h-4 w-4 text-domain-amber" aria-hidden="true" />
+          <SpotlightCard spotlightVar="--domain-amber" className="p-4 sm:p-8">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-3.5 sm:mb-6 sm:gap-3 sm:pb-4">
+              <div className="flex items-center gap-2 text-xs font-medium text-ink-secondary sm:gap-2.5 sm:text-sm">
+                <Compass className="h-4 w-4 shrink-0 text-domain-amber" aria-hidden="true" />
                 <span>Active learning focus & architecture exploration</span>
               </div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-domain-amber/30 bg-domain-amber/10 px-3 py-1 font-mono text-[11px] font-medium text-domain-amber">
+              <span className="inline-flex items-center gap-2 rounded-full border border-domain-amber/30 bg-domain-amber/10 px-2.5 py-1 font-mono text-[10px] font-medium text-domain-amber sm:px-3 sm:text-[11px]">
                 <span className="h-1.5 w-1.5 rounded-full bg-domain-amber" aria-hidden="true" />
                 In Progress · Non-Production Track
               </span>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="grid gap-3.5 sm:gap-6 md:grid-cols-3">
               {TOPIC_TRACKS.map((track) => (
                 <div
                   key={track.label}
-                  className="rounded-xl border border-line bg-canvas/70 p-4 sm:p-5"
+                  className="rounded-xl border border-line bg-canvas/70 p-3.5 sm:p-5"
                 >
-                  <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  <p className="mb-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted sm:mb-3 sm:text-[11px]">
                     {track.label}
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
                     {track.topics.map((topic) => (
                       <span
                         key={topic}
-                        className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-xs font-medium text-ink transition-colors hover:border-domain-amber/50"
+                        className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 font-mono text-[11px] font-medium text-ink transition-colors hover:border-domain-amber/50 sm:px-3 sm:text-xs"
                       >
                         <span
-                          className="h-1.5 w-1.5 rounded-full bg-domain-amber"
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-domain-amber"
                           aria-hidden="true"
                         />
-                        <span>{topic}</span>
+                        <span className="break-words">{topic}</span>
                       </span>
                     ))}
                   </div>

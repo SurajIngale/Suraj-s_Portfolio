@@ -8,6 +8,7 @@ interface ResumeButtonProps {
   size?: 'sm' | 'md';
   label?: string;
   className?: string;
+  compactMobile?: boolean;
 }
 
 export const ResumeButton: React.FC<ResumeButtonProps> = ({
@@ -15,6 +16,7 @@ export const ResumeButton: React.FC<ResumeButtonProps> = ({
   size = 'md',
   label = 'Download Resume',
   className = '',
+  compactMobile = false,
 }) => {
   const [status, setStatus] = useState<'idle' | 'checking' | 'available' | 'unavailable'>('idle');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -36,8 +38,9 @@ export const ResumeButton: React.FC<ResumeButtonProps> = ({
     setFeedback(result.message);
   };
 
-  const baseStyles =
-    'group inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60';
+  const baseStyles = `group inline-flex min-h-[44px] items-center justify-center rounded-xl font-medium transition-all duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 ${
+    compactMobile ? 'gap-1.5 sm:gap-2' : 'gap-2'
+  }`;
 
   const variantStyles = {
     primary: 'bg-accent text-white dark:text-slate-950 hover:bg-accent-hover shadow-sm hover:shadow-card',
@@ -48,7 +51,9 @@ export const ResumeButton: React.FC<ResumeButtonProps> = ({
 
   const sizeStyles = {
     sm: 'px-3.5 py-2 text-sm',
-    md: 'px-5 py-3 text-sm sm:text-base',
+    md: compactMobile
+      ? 'whitespace-nowrap px-2.5 py-2.5 text-[12px] min-[375px]:px-3.5 min-[375px]:text-[13px] sm:px-5 sm:py-3 sm:text-base'
+      : 'px-5 py-3 text-sm sm:text-base',
   }[size];
 
   const toastNode =
@@ -57,7 +62,7 @@ export const ResumeButton: React.FC<ResumeButtonProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-[70] flex max-w-sm items-start gap-2.5 rounded-xl border border-line-strong bg-surface-elevated p-4 text-sm text-ink shadow-glass"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-4 right-4 z-[70] flex items-start gap-2.5 rounded-xl border border-line-strong bg-surface-elevated p-4 text-sm text-ink shadow-glass sm:left-auto sm:right-5 sm:max-w-sm"
           >
             {status === 'available' ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
@@ -82,7 +87,9 @@ export const ResumeButton: React.FC<ResumeButtonProps> = ({
         className={`${baseStyles} ${variantStyles} ${sizeStyles} ${className}`}
       >
         <Download
-          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+          className={`shrink-0 transition-transform duration-200 ${
+            compactMobile ? 'h-3.5 w-3.5 sm:h-4 sm:w-4' : 'h-4 w-4'
+          } ${
             status === 'checking'
               ? 'animate-bounce'
               : 'group-hover:translate-y-0.5'

@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { WORKFLOW_PHASES } from '../data/skills';
 import { Theme } from '../types';
+import { Reveal } from '../components/motion/Reveal';
 import { SectionHeader } from '../components/ui/SectionHeader';
 
 const ThreeDWave = lazy(() =>
@@ -36,6 +37,7 @@ export const Workflow: React.FC<WorkflowProps> = ({ theme }) => {
   }, []);
 
   useEffect(() => {
+    if (!isDesktop) return;
     const el = sectionRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
@@ -49,7 +51,7 @@ export const Workflow: React.FC<WorkflowProps> = ({ theme }) => {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isDesktop]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -81,7 +83,7 @@ export const Workflow: React.FC<WorkflowProps> = ({ theme }) => {
             : 'relative'
         }
       >
-        {/* Subtle 3D particle wave kept mounted once loaded and paused when out of view */}
+        {/* Subtle 3D particle wave kept desktop-only for mobile GPU & battery efficiency */}
         {isDesktop && !prefersReducedMotion && hasMountedWave && (
           <div className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-55">
             <Suspense fallback={null}>
@@ -126,23 +128,28 @@ export const Workflow: React.FC<WorkflowProps> = ({ theme }) => {
             </div>
           )}
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Mobile/Tablet: Connected vertical step flow; Desktop: 4-column sticky grid */}
+          <div className="relative grid gap-4 pl-4 before:absolute before:bottom-6 before:left-[5px] before:top-6 before:w-px before:bg-line sm:grid-cols-2 sm:gap-5 sm:pl-0 sm:before:hidden lg:grid-cols-4">
             {WORKFLOW_PHASES.map((phase, index) => {
               const isActive = useStickyDesktop ? activePhaseIndex === index : false;
               const styleSet = phaseAccentStyles[index] || phaseAccentStyles[0];
 
-              return (
+              const cardContent = (
                 <div
-                  key={phase.step}
                   onMouseEnter={() => {
                     if (isDesktop) setActivePhaseIndex(index);
                   }}
-                  className={`card-surface relative flex flex-col justify-between p-6 backdrop-blur-sm transition-all duration-300 ${
+                  className={`card-surface relative flex h-full flex-col justify-between p-4 backdrop-blur-sm transition-all duration-300 sm:p-6 ${
                     isActive
                       ? `${styleSet.border} -translate-y-1 shadow-card-hover`
                       : 'hover:border-accent/40'
                   }`}
                 >
+                  {/* Mobile timeline step dot */}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-[15px] top-5 h-2.5 w-2.5 rounded-full border border-surface sm:hidden ${styleSet.bar}`}
+                  />
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
@@ -161,14 +168,22 @@ export const Workflow: React.FC<WorkflowProps> = ({ theme }) => {
                         />
                       )}
                     </div>
-                    <h3 className="mt-3 font-display text-xl font-bold text-ink">
+                    <h3 className="mt-2.5 font-display text-lg font-bold text-ink sm:mt-3 sm:text-xl">
                       {phase.title}
                     </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary sm:mt-3">
                       {phase.description}
                     </p>
                   </div>
                 </div>
+              );
+
+              return isDesktop ? (
+                <div key={phase.step}>{cardContent}</div>
+              ) : (
+                <Reveal key={phase.step} delay={index * 0.04}>
+                  {cardContent}
+                </Reveal>
               );
             })}
           </div>

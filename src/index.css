@@ -22,6 +22,7 @@
     --border-strong: 203 213 225;    /* #CBD5E1 Emphasized line */
     --shadow-color: 15 23 42;
     --grid-line: 15 23 42;
+    --target-size: 24px;
     color-scheme: light;
   }
 
@@ -47,8 +48,15 @@
     color-scheme: dark;
   }
 
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(4.75rem + env(safe-area-inset-top, 0px));
     font-family: 'Inter', system-ui, sans-serif;
   }
 
@@ -60,10 +68,24 @@
 
   body {
     @apply bg-canvas text-ink antialiased transition-colors duration-300;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
   }
 
   :focus-visible {
@@ -73,11 +95,24 @@
 
 @layer components {
   .section-container {
-    @apply mx-auto max-w-portfolio px-4 sm:px-6 lg:px-8;
+    @apply mx-auto max-w-portfolio;
+    padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .section-container {
+      padding-inline: max(1.5rem, env(safe-area-inset-left, 0px)) max(1.5rem, env(safe-area-inset-right, 0px));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .section-container {
+      padding-inline: max(2rem, env(safe-area-inset-left, 0px)) max(2rem, env(safe-area-inset-right, 0px));
+    }
   }
 
   .section-padding {
-    @apply py-16 sm:py-20 lg:py-24;
+    @apply py-12 sm:py-16 lg:py-24;
   }
 
   .card-surface {
@@ -88,7 +123,7 @@
     background-image:
       linear-gradient(to right, rgb(var(--grid-line) / 0.045) 1px, transparent 1px),
       linear-gradient(to bottom, rgb(var(--grid-line) / 0.045) 1px, transparent 1px);
-    background-size: 36px 36px;
+    background-size: 32px 32px;
   }
 
   .dark .blueprint-grid {
@@ -139,7 +174,7 @@ dialog.project-drawer {
 }
 
 dialog.project-drawer::backdrop {
-  background: rgb(2 6 23 / 0.55);
+  background: rgb(2 6 23 / 0.58);
   backdrop-filter: blur(4px);
 }
 

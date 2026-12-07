@@ -18,6 +18,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [supportsNativeScrollTimeline, setSupportsNativeScrollTimeline] = useState(true);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const firstMenuLinkRef = useRef<HTMLAnchorElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = useReducedMotion();
 
@@ -43,7 +44,6 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
         setScrollProgress(scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0);
       }
 
-      // Accurate active section tracking across all viewport heights
       const triggerY = scrollY + window.innerHeight * 0.34;
       const atBottom =
         window.innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
@@ -79,8 +79,16 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
     };
   }, [supportsNativeScrollTimeline, prefersReducedMotion]);
 
+  // Background scroll lock + focus management + Escape/outside-click handling for mobile menu
   useEffect(() => {
     if (!isMobileMenuOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      firstMenuLinkRef.current?.focus();
+    }, 40);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -98,6 +106,8 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('pointerdown', handlePointerDown);
     return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('pointerdown', handlePointerDown);
     };
@@ -112,26 +122,48 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
     <header
       ref={headerRef}
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        isScrolled ? 'px-3 pt-3 sm:px-6 lg:px-8' : 'px-0 pt-0'
+        isScrolled
+          ? 'px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] sm:px-6 sm:pt-[max(0.75rem,env(safe-area-inset-top,0px))] lg:px-8'
+          : 'px-0 pt-[env(safe-area-inset-top,0px)]'
       }`}
     >
+      {/* Dimmed mobile backdrop behind open drawer */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            aria-hidden="true"
+            initial={prefersReducedMotion ? undefined : { opacity: 0 }}
+            animate={prefersReducedMotion ? undefined : { opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              menuButtonRef.current?.focus();
+            }}
+            className="fixed inset-0 -z-10 bg-slate-950/35 backdrop-blur-[2px] md:hidden"
+          />
+        )}
+      </AnimatePresence>
+
       <div
         className={`relative mx-auto overflow-hidden transition-all duration-300 ${
           isScrolled
-            ? 'max-w-portfolio rounded-2xl border border-line-strong/80 bg-surface-elevated/85 shadow-glass backdrop-blur-xl'
-            : 'max-w-full border-b border-line/60 bg-canvas/75 backdrop-blur-md'
+            ? 'max-w-portfolio rounded-2xl border border-line-strong/80 bg-surface-elevated/90 shadow-glass backdrop-blur-xl'
+            : 'max-w-full border-b border-line/60 bg-canvas/80 backdrop-blur-md'
         }`}
       >
         <nav
           aria-label="Primary"
-          className={`mx-auto flex max-w-portfolio items-center justify-between transition-all duration-300 ${
-            isScrolled ? 'h-14 px-4 sm:h-16 sm:px-6' : 'h-16 px-4 sm:h-20 sm:px-6 lg:px-8'
+          className={`mx-auto flex max-w-portfolio items-center justify-between gap-2 transition-all duration-300 ${
+            isScrolled
+              ? 'h-14 px-3.5 sm:h-16 sm:px-6'
+              : 'h-14 px-4 sm:h-20 sm:px-6 lg:px-8'
           }`}
         >
           <a
             href="#hero"
             onClick={() => handleNavClick('#hero')}
-            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
             aria-label="Suraj Ingale — Back to top"
           >
             <MonogramLogo />
@@ -197,13 +229,13 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             <ResumeButton variant="primary" size="sm" label="Resume" />
           </div>
 
-          {/* Mobile Controls */}
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Mobile Controls — 44x44 minimum comfortable touch targets */}
+          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary transition-colors hover:text-ink"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink-secondary transition-colors active:scale-95 hover:text-ink"
             >
               {theme === 'dark' ? (
                 <Sun className="h-4 w-4 text-domain-amber" aria-hidden="true" />
@@ -219,7 +251,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-navigation-menu"
               aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-surface-secondary"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface text-ink transition-colors active:scale-95 hover:bg-surface-secondary"
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -259,22 +291,23 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             animate={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className={`mt-2 overflow-hidden rounded-2xl border border-line-strong bg-surface-elevated/95 px-4 pb-6 pt-3 shadow-glass backdrop-blur-xl md:hidden ${
+            className={`mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-surface-elevated/95 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] pt-3 shadow-glass backdrop-blur-xl md:hidden ${
               isScrolled ? 'mx-auto max-w-portfolio' : 'mx-3'
             }`}
           >
             <ul className="space-y-1">
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.map((item, idx) => {
                 const isActive = activeHref === item.href;
                 return (
                   <li key={item.href}>
                     <a
+                      ref={idx === 0 ? firstMenuLinkRef : undefined}
                       href={item.href}
                       onClick={() => handleNavClick(item.href)}
                       aria-current={isActive ? 'location' : undefined}
-                      className={`flex min-h-[44px] items-center justify-between rounded-xl px-4 py-2.5 text-base font-medium transition-colors ${
+                      className={`flex min-h-[44px] items-center justify-between rounded-xl px-4 py-2.5 text-base font-medium transition-colors active:bg-surface-secondary ${
                         isActive
-                          ? 'border border-accent/20 bg-accent/10 text-accent'
+                          ? 'border border-accent/25 bg-accent/10 text-accent'
                           : 'text-ink-secondary hover:bg-surface-secondary hover:text-ink'
                       }`}
                     >
@@ -287,7 +320,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
                 );
               })}
             </ul>
-            <div className="mt-4 border-t border-line pt-4">
+            <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-line pt-4">
               <ResumeButton
                 variant="primary"
                 size="md"

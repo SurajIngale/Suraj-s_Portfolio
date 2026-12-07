@@ -3,8 +3,8 @@ import {
   Code2,
   Database,
   Layout,
-  Network,
   LayoutGrid,
+  Network,
   Server,
   ShieldCheck,
   Sparkles,
@@ -76,7 +76,7 @@ export const Skills: React.FC = () => {
       className="section-padding relative border-b border-line bg-surface-secondary/40"
     >
       <div className="section-container">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-6">
           <SectionHeader
             eyebrow="Technical Expertise"
             title="My Engineering Toolkit"
@@ -84,7 +84,7 @@ export const Skills: React.FC = () => {
           />
 
           {/* View switcher: Grid (default primary) vs Ecosystem Constellation */}
-          <Reveal className="mb-8 sm:mb-14 lg:shrink-0">
+          <Reveal className="mb-6 sm:mb-12 lg:shrink-0">
             <div
               role="group"
               aria-label="Skills view mode"
@@ -94,7 +94,7 @@ export const Skills: React.FC = () => {
                 type="button"
                 onClick={() => setViewMode('grid')}
                 aria-pressed={viewMode === 'grid'}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-colors active:scale-[0.98] ${
                   viewMode === 'grid'
                     ? 'bg-accent/10 text-accent'
                     : 'text-ink-secondary hover:text-ink'
@@ -107,7 +107,7 @@ export const Skills: React.FC = () => {
                 type="button"
                 onClick={() => setViewMode('constellation')}
                 aria-pressed={viewMode === 'constellation'}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-colors active:scale-[0.98] ${
                   viewMode === 'constellation'
                     ? 'bg-accent/10 text-accent'
                     : 'text-ink-secondary hover:text-ink'
@@ -121,28 +121,28 @@ export const Skills: React.FC = () => {
         </div>
 
         {/* Context Legend */}
-        <div className="mb-8 flex flex-wrap items-center gap-4 text-xs text-ink-muted">
+        <div className="mb-6 flex flex-col gap-2 text-xs text-ink-muted sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
           <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
             <span>Production & Professional Experience</span>
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-domain-amber" aria-hidden="true" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-domain-amber" aria-hidden="true" />
             <span>Hands-on Backend & Active Specialization (Golang)</span>
           </span>
           <span className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-ink-muted" aria-hidden="true" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-ink-muted" aria-hidden="true" />
             <span>Personal & Creative Engineering Projects</span>
           </span>
         </div>
 
         {viewMode === 'constellation' ? (
           <Reveal>
-            <div className="card-surface overflow-hidden p-6 sm:p-8">
-              <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="card-surface overflow-hidden p-4 sm:p-8">
+              <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
                 {/* Interactive SVG Constellation Map */}
                 <div className="lg:col-span-7">
-                  <div className="relative rounded-2xl border border-line bg-canvas/80 p-4">
+                  <div className="relative rounded-2xl border border-line bg-canvas/80 p-2.5 sm:p-4">
                     <div className="blueprint-grid pointer-events-none absolute inset-0 opacity-45" />
                     <svg
                       viewBox="0 0 520 360"
@@ -150,7 +150,6 @@ export const Skills: React.FC = () => {
                       role="img"
                       aria-label="Engineering ecosystem constellation diagram"
                     >
-                      {/* Radial spokes */}
                       {SKILL_CATEGORIES.map((category, idx) => {
                         const angle = (idx / SKILL_CATEGORIES.length) * Math.PI * 2 - Math.PI / 2;
                         const cx = 260 + Math.cos(angle) * 128;
@@ -211,7 +210,6 @@ export const Skills: React.FC = () => {
                         );
                       })}
 
-                      {/* Center Hub */}
                       <circle
                         cx="260"
                         cy="180"
@@ -240,14 +238,14 @@ export const Skills: React.FC = () => {
                 </div>
 
                 {/* Selected Node Details */}
-                <div className="space-y-5 lg:col-span-5">
+                <div className="space-y-4 sm:space-y-5 lg:col-span-5">
                   <div className="flex flex-wrap gap-1.5">
                     {SKILL_CATEGORIES.map((category) => (
                       <button
                         key={category.id}
                         type="button"
                         onClick={() => setSelectedCategoryId(category.id)}
-                        className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                        className={`min-h-[36px] rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors active:scale-95 ${
                           category.id === selectedCategory.id
                             ? 'border-accent/40 bg-accent/10 text-accent'
                             : 'border-line bg-canvas text-ink-secondary hover:text-ink'
@@ -258,9 +256,9 @@ export const Skills: React.FC = () => {
                     ))}
                   </div>
 
-                  <div className="rounded-2xl border border-line bg-canvas p-5">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <h3 className="font-display text-xl font-bold text-ink">
+                  <div className="rounded-2xl border border-line bg-canvas p-4 sm:p-5">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-lg font-bold text-ink sm:text-xl">
                         {selectedCategory.title}
                       </h3>
                       {selectedCategory.badge && (
@@ -272,7 +270,7 @@ export const Skills: React.FC = () => {
                     <p className="mb-4 text-sm leading-relaxed text-ink-secondary">
                       {selectedCategory.description}
                     </p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {selectedCategory.skills.map((skill) => {
                         const ctx = skill.context || 'professional';
                         const dotColor =
@@ -284,12 +282,15 @@ export const Skills: React.FC = () => {
                         return (
                           <span
                             key={skill.name}
-                            className={`inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors ${brandHoverHint(
+                            className={`inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium leading-snug text-ink transition-colors sm:px-3 ${brandHoverHint(
                               skill.name
                             )}`}
                           >
-                            <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
-                            <span>{skill.name}</span>
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor}`}
+                              aria-hidden="true"
+                            />
+                            <span className="break-words">{skill.name}</span>
                             <span className="sr-only">({contextLabelMap[ctx]})</span>
                           </span>
                         );
@@ -301,7 +302,7 @@ export const Skills: React.FC = () => {
             </div>
           </Reveal>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
             {SKILL_CATEGORIES.map((category, index) => {
               const Icon = iconMap[category.iconName] || Code2;
               const isFullWidth = category.id === 'creative-ai';
@@ -310,35 +311,35 @@ export const Skills: React.FC = () => {
               return (
                 <Reveal
                   key={category.id}
-                  delay={index * 0.04}
+                  delay={index * 0.03}
                   className={isFullWidth ? 'md:col-span-2 lg:col-span-3' : ''}
                 >
                   <SpotlightCard
                     spotlightVar={spotlightVar}
-                    className="flex h-full flex-col p-6 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover"
+                    className="flex h-full flex-col p-4 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-card-hover sm:p-6"
                   >
                     <div className="flex h-full flex-col">
-                      <div className="mb-4 flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-secondary text-accent transition-transform duration-300 group-hover:scale-105">
-                            <Icon className="h-5 w-5" aria-hidden="true" />
+                      <div className="mb-3.5 flex items-start justify-between gap-2.5 sm:mb-4 sm:gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-secondary text-accent transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10">
+                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                           </div>
-                          <h3 className="font-display text-lg font-bold text-ink">
+                          <h3 className="font-display text-base font-bold text-ink sm:text-lg">
                             {category.title}
                           </h3>
                         </div>
                         {category.badge && (
-                          <span className="rounded-full border border-line bg-surface-secondary px-2.5 py-0.5 font-mono text-[11px] text-ink-muted">
+                          <span className="shrink-0 rounded-full border border-line bg-surface-secondary px-2.5 py-0.5 font-mono text-[10px] text-ink-muted sm:text-[11px]">
                             {category.badge}
                           </span>
                         )}
                       </div>
 
-                      <p className="mb-5 text-sm leading-relaxed text-ink-secondary">
+                      <p className="mb-4 text-sm leading-relaxed text-ink-secondary sm:mb-5">
                         {category.description}
                       </p>
 
-                      <div className="mt-auto flex flex-wrap gap-2">
+                      <div className="mt-auto flex flex-wrap gap-1.5 sm:gap-2">
                         {category.skills.map((skill) => {
                           const ctx = skill.context || 'professional';
                           const dotColor =
@@ -351,15 +352,15 @@ export const Skills: React.FC = () => {
                           return (
                             <span
                               key={skill.name}
-                              className={`inline-flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors ${brandHoverHint(
+                              className={`inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium leading-snug text-ink transition-transform active:scale-95 sm:px-3 ${brandHoverHint(
                                 skill.name
                               )}`}
                             >
                               <span
-                                className={`h-1.5 w-1.5 rounded-full ${dotColor}`}
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotColor}`}
                                 aria-hidden="true"
                               />
-                              <span>{skill.name}</span>
+                              <span className="break-words">{skill.name}</span>
                               <span className="sr-only">({contextLabelMap[ctx]})</span>
                             </span>
                           );

@@ -12,7 +12,7 @@ interface RevealProps {
 export const Reveal: React.FC<RevealProps> = ({
   children,
   delay = 0,
-  y = 16,
+  y = 12,
   className = '',
 }) => {
   const prefersReducedMotion = useReducedMotion();
@@ -25,8 +25,8 @@ export const Reveal: React.FC<RevealProps> = ({
     <motion.div
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.48, delay, ease: MOTION_EASE }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.4, delay, ease: MOTION_EASE }}
       className={className}
     >
       {children}
@@ -43,7 +43,7 @@ interface StaggerGroupProps {
 export const StaggerGroup: React.FC<StaggerGroupProps> = ({
   children,
   className = '',
-  staggerDelay = 0.06,
+  staggerDelay = 0.05,
 }) => {
   const prefersReducedMotion = useReducedMotion();
 
@@ -55,7 +55,7 @@ export const StaggerGroup: React.FC<StaggerGroupProps> = ({
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, margin: '-40px' }}
+      viewport={{ once: true, amount: 0.08 }}
       variants={{
         hidden: {},
         visible: {
@@ -84,11 +84,11 @@ export const StaggerItem: React.FC<{ children: React.ReactNode; className?: stri
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 14 },
+        hidden: { opacity: 0, y: 10 },
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.45, ease: MOTION_EASE },
+          transition: { duration: 0.38, ease: MOTION_EASE },
         },
       }}
       className={className}
