@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  animate,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -26,6 +27,9 @@ import { MagneticWrap } from '../components/ui/MagneticWrap';
 
 const SPLINE_ROBOT_URL =
   'https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/';
+const INTRO_SESSION_KEY = 'hero-robot-intro-played';
+
+type MobileIntroPhase = 'waiting' | 'playing' | 'done';
 
 const supportsWebGL = (): boolean => {
   if (typeof document === 'undefined') return false;
@@ -34,6 +38,20 @@ const supportsWebGL = (): boolean => {
     return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
   } catch {
     return false;
+  }
+};
+
+const getInitialIntroPhase = (): MobileIntroPhase => {
+  if (typeof window === 'undefined') return 'done';
+  try {
+    if (window.matchMedia('(min-width: 1024px)').matches) return 'done';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'done';
+    if (window.scrollY > 80) return 'done';
+    if (sessionStorage.getItem(INTRO_SESSION_KEY) === '1') return 'done';
+    if (!supportsWebGL()) return 'done';
+    return 'waiting';
+  } catch {
+    return 'done';
   }
 };
 
@@ -85,7 +103,8 @@ const HeroStaticFallback: React.FC<{ isLoading?: boolean }> = ({ isLoading = fal
 
 export const Hero: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
-  const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const [introPhase, setIntroPhase] = useState<MobileIntroPhase>(getInitialIntroPhase);
+  const [shouldLoad3D, setShouldLoad3D] = useState(() => getInitialIntroPhase() === 'waiting');
   const [isRobotLoaded, setIsRobotLoaded] = useState(false);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -94,6 +113,11 @@ export const Hero: React.FC = () => {
   const heroRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tapStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Motion values driving the mobile full-screen -> Hero container robot transition
+  const introX = useMotionValue(0);
+  const introY = useMotionValue(0);
+  const introScale = useMotionValue(1);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -123,12 +147,34 @@ export const Hero: React.FC = () => {
   const pointerXInvert = useTransform(smoothPointerX, (v) => -v * 0.75);
   const pointerYInvert = useTransform(smoothPointerY, (v) => -v * 0.75);
 
+  const markIntroPlayed = useCallback(() => {
+    try {
+      sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }, []);
+
+  const skipIntro = useCallback(() => {
+    introX.stop();
+    introY.stop();
+    introScale.stop();
+    introX.set(0);
+    introY.set(0);
+    introScale.set(1);
+    markIntroPlayed();
+    setIntroPhase('done');
+  }, [introScale, introX, introY, markIntroPlayed]);
+
   useEffect(() => {
     const touchMq = window.matchMedia('(hover: none), (pointer: coarse)');
     const desktopMq = window.matchMedia('(min-width: 1024px)');
     const update = () => {
       setIsTouchDevice(touchMq.matches);
       setIsDesktopViewport(desktopMq.matches);
+      if (desktopMq.matches && introPhase !== 'done') {
+        skipIntro();
+      }
     };
     update();
     touchMq.addEventListener('change', update);
@@ -137,33 +183,132 @@ export const Hero: React.FC = () => {
       touchMq.removeEventListener('change', update);
       desktopMq.removeEventListener('change', update);
     };
-  }, []);
+  }, [introPhase, skipIntro]);
+
+  // Cancel intro immediately if reduced motion becomes active
+  useEffect(() => {
+    if (prefersReducedMotion && introPhase !== 'done') {
+      skipIntro();
+    }
+  }, [prefersReducedMotion, introPhase, skipIntro]);
 
   // Load interactive 3D robot across mobile, tablet, and desktop when WebGL is supported
   useEffect(() => {
     if (prefersReducedMotion) return;
     if (!supportsWebGL()) {
       setHasLoadFailed(true);
+      if (introPhase !== 'done') skipIntro();
       return;
     }
 
+    if (shouldLoad3D) return;
     const isNarrow = window.matchMedia('(max-width: 1023px)').matches;
-    const loadDelay = isNarrow ? 240 : 120;
+    const loadDelay = isNarrow ? 200 : 120;
 
     const timer = window.setTimeout(() => {
       setShouldLoad3D(true);
     }, loadDelay);
     return () => window.clearTimeout(timer);
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, shouldLoad3D, introPhase, skipIntro]);
+
+  const computeIntroTransform = useCallback(() => {
+    if (!stageRef.current) return null;
+    const rect = stageRef.current.getBoundingClientRect();
+    const vw = window.visualViewport?.width ?? window.innerWidth;
+    const vh = window.visualViewport?.height ?? window.innerHeight;
+    const dx = vw / 2 - (rect.left + rect.width / 2);
+    const dy = vh / 2 - (rect.top + rect.height / 2) - 16;
+    const scaleByWidth = (vw * 0.92 / rect.width) * 1.62;
+    const scaleByHeight = (vh * 0.78) / rect.height;
+    const targetScale = Math.max(1.24, Math.min(1.74, Math.min(scaleByWidth, scaleByHeight)));
+    return { dx, dy, targetScale };
+  }, []);
+
+  // Position Layer 2 at the center of the mobile viewport prior to first paint while waiting
+  useLayoutEffect(() => {
+    if (introPhase !== 'waiting') return;
+    const metrics = computeIntroTransform();
+    if (!metrics) return;
+    introX.set(metrics.dx);
+    introY.set(metrics.dy);
+    introScale.set(metrics.targetScale);
+  }, [introPhase, computeIntroTransform, introScale, introX, introY]);
+
+  // Slow-network safeguard while waiting for Spline to load for the intro
+  useEffect(() => {
+    if (introPhase !== 'waiting') return;
+    const waitCap = window.setTimeout(() => {
+      skipIntro();
+    }, 3000);
+    return () => window.clearTimeout(waitCap);
+  }, [introPhase, skipIntro]);
+
+  // Trigger the ~1.7s cinematic zoom-out once the Spline scene has loaded
+  useEffect(() => {
+    if (introPhase !== 'waiting' || !isRobotLoaded) return;
+    let cancelled = false;
+    let settleTimer = 0;
+
+    // Brief beat after iframe load so the WebGL scene paints its close-up frame cleanly
+    const holdTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      const metrics = computeIntroTransform();
+      if (metrics) {
+        introX.set(metrics.dx);
+        introY.set(metrics.dy);
+        introScale.set(metrics.targetScale);
+      }
+
+      markIntroPlayed();
+      setIntroPhase('playing');
+
+      const transition = { duration: 1.55, ease: MOTION_EASE };
+      animate(introX, 0, transition);
+      animate(introY, 0, transition);
+      animate(introScale, 1, transition);
+
+      settleTimer = window.setTimeout(() => {
+        if (!cancelled) setIntroPhase('done');
+      }, 1680);
+    }, 160);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(holdTimer);
+      window.clearTimeout(settleTimer);
+    };
+  }, [introPhase, isRobotLoaded, computeIntroTransform, introScale, introX, introY, markIntroPlayed]);
+
+  // Allow users to skip the intro via scroll, Escape key, or wheel
+  useEffect(() => {
+    if (introPhase === 'done') return;
+
+    const handleSkipOnScroll = () => {
+      if (window.scrollY > 12) skipIntro();
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') skipIntro();
+    };
+
+    window.addEventListener('scroll', handleSkipOnScroll, { passive: true });
+    window.addEventListener('wheel', handleSkipOnScroll, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('scroll', handleSkipOnScroll);
+      window.removeEventListener('wheel', handleSkipOnScroll);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [introPhase, skipIntro]);
 
   // Graceful timeout safeguard if Spline fails or stalls on mobile networks
   useEffect(() => {
     if (!shouldLoad3D || isRobotLoaded) return;
     const timeout = window.setTimeout(() => {
       setHasLoadFailed(true);
+      if (introPhase !== 'done') skipIntro();
     }, 10000);
     return () => window.clearTimeout(timeout);
-  }, [shouldLoad3D, isRobotLoaded]);
+  }, [shouldLoad3D, isRobotLoaded, introPhase, skipIntro]);
 
   // Release touch orbit lock automatically when scrolling away or tapping outside the stage
   useEffect(() => {
@@ -198,7 +343,13 @@ export const Hero: React.FC = () => {
   }, [isTouchOrbitActive]);
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isTouchDevice || prefersReducedMotion || e.pointerType !== 'mouse' || !stageRef.current) {
+    if (
+      introPhase !== 'done' ||
+      isTouchDevice ||
+      prefersReducedMotion ||
+      e.pointerType !== 'mouse' ||
+      !stageRef.current
+    ) {
       return;
     }
     const rect = stageRef.current.getBoundingClientRect();
@@ -229,17 +380,30 @@ export const Hero: React.FC = () => {
     }
   };
 
-  const itemMotion = (delay: number) =>
-    prefersReducedMotion
-      ? {}
-      : {
-          initial: { opacity: 0, y: 12 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.44, delay, ease: MOTION_EASE },
-        };
+  const isIntroRunning = introPhase !== 'done';
+
+  const itemMotion = (delay: number) => {
+    if (prefersReducedMotion) return {};
+    if (introPhase === 'waiting') {
+      return {
+        initial: { opacity: 0, y: 12 },
+        animate: { opacity: 0, y: 12 },
+      };
+    }
+    return {
+      initial: { opacity: 0, y: 12 },
+      animate: { opacity: 1, y: 0 },
+      transition: {
+        duration: 0.48,
+        delay: introPhase === 'playing' ? 0.65 + delay : delay,
+        ease: MOTION_EASE,
+      },
+    };
+  };
 
   const TextBlock = prefersReducedMotion ? 'div' : motion.div;
-  const allowIframePointer = isRobotLoaded && (!isTouchDevice || isTouchOrbitActive);
+  const allowIframePointer =
+    introPhase === 'done' && isRobotLoaded && (!isTouchDevice || isTouchOrbitActive);
 
   const skillCards = [
     {
@@ -291,6 +455,49 @@ export const Hero: React.FC = () => {
       aria-label="Introduction"
       className="relative overflow-x-clip border-b border-line pb-12 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] sm:pb-20 sm:pt-28 lg:pb-28 lg:pt-36"
     >
+      {/* Full-Screen Mobile Intro Studio Backdrop Veil (tappable to skip) */}
+      {isIntroRunning && (
+        <motion.div
+          aria-hidden="true"
+          onClick={skipIntro}
+          initial={{ opacity: 1 }}
+          animate={{ opacity: introPhase === 'playing' ? 0 : 1 }}
+          transition={{ duration: 1.15, delay: 0.2, ease: MOTION_EASE }}
+          className="fixed inset-0 z-[52] touch-pan-y bg-canvas lg:hidden"
+        >
+          {/* Light mode full-screen studio radial */}
+          <div
+            className="absolute inset-0 opacity-100 dark:opacity-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 46%, rgba(15, 118, 110, 0.14), rgba(247, 248, 250, 0.96) 62%)',
+            }}
+          />
+          {/* Dark mode calibrated studio spotlight so multiply-blended close-up robot stays luminous */}
+          <div
+            className="absolute inset-0 opacity-0 dark:opacity-100"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 46%, rgba(226, 232, 240, 0.42), rgba(45, 212, 191, 0.22) 32%, rgba(11, 15, 23, 0.98) 70%)',
+            }}
+          />
+        </motion.div>
+      )}
+
+      {/* Subtle Skip Intro Control on mobile during entrance */}
+      {isIntroRunning && (
+        <button
+          type="button"
+          onClick={skipIntro}
+          className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] left-1/2 z-[60] inline-flex min-h-[40px] -translate-x-1/2 items-center gap-2 rounded-full border border-line-strong bg-surface-elevated/90 px-4 py-1.5 font-mono text-xs font-medium text-ink-secondary shadow-glass backdrop-blur-md transition-colors active:scale-95 hover:text-ink lg:hidden"
+        >
+          {introPhase === 'waiting' && (
+            <span className="h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
+          )}
+          <span>{introPhase === 'waiting' ? 'Loading 3D · Skip' : 'Skip Intro'}</span>
+        </button>
+      )}
+
       {/* Blueprint grid + grain + theme-aware ambient lighting */}
       <div
         aria-hidden="true"
@@ -446,24 +653,43 @@ export const Hero: React.FC = () => {
               ref={stageRef}
               onPointerMove={handleStagePointerMove}
               onPointerLeave={handleStagePointerLeave}
-              className="relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none"
+              className={`relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none ${
+                isIntroRunning ? 'z-[55] lg:z-auto' : ''
+              }`}
             >
               {shouldLoad3D && !hasLoadFailed ? (
                 <div className="relative h-full w-full">
                   {/* Subtle Dark Mode Ambient Aura behind upper breakout silhouette */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -inset-x-4 -top-10 bottom-2 z-0 opacity-0 transition-opacity duration-300 dark:opacity-100 sm:-inset-x-6 sm:-top-10"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse 68% 64% at 50% 38%, rgba(45, 212, 191, 0.22), rgba(148, 163, 184, 0.16) 44%, transparent 76%)',
-                    }}
-                  />
+                    className={`pointer-events-none absolute -inset-x-4 -top-10 bottom-2 z-0 transition-opacity duration-700 sm:-inset-x-6 sm:-top-10 ${
+                      introPhase === 'waiting' ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  >
+                    <div
+                      className="h-full w-full opacity-0 transition-opacity duration-300 dark:opacity-100"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse 68% 64% at 50% 38%, rgba(45, 212, 191, 0.22), rgba(148, 163, 184, 0.16) 44%, transparent 76%)',
+                      }}
+                    />
+                  </div>
 
                   {/* Layer 1 (Back): Recessed Studio Frame */}
-                  <div
+                  <motion.div
                     aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0 top-10 z-10 overflow-hidden rounded-2xl border border-line-strong/80 bg-gradient-to-b from-slate-100/95 to-slate-200/75 shadow-card transition-colors duration-300 dark:from-slate-800/90 dark:via-slate-800/95 dark:to-slate-900 sm:inset-x-4 sm:top-12 sm:rounded-3xl lg:inset-x-6 lg:top-14"
+                    initial={introPhase === 'waiting' ? { opacity: 0 } : false}
+                    animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
+                    transition={{
+                      duration: 0.65,
+                      delay: introPhase === 'playing' ? 0.9 : 0,
+                      ease: MOTION_EASE,
+                    }}
+                    className={`absolute inset-x-3 bottom-0 top-10 z-10 overflow-hidden rounded-2xl border bg-gradient-to-b from-slate-100/95 to-slate-200/75 shadow-card transition-colors duration-300 dark:from-slate-800/90 dark:via-slate-800/95 dark:to-slate-900 sm:inset-x-4 sm:top-12 sm:rounded-3xl lg:inset-x-6 lg:top-14 ${
+                      isTouchOrbitActive
+                        ? 'border-accent/60 ring-1 ring-accent/25'
+                        : 'border-line-strong/80'
+                    }`}
                   >
                     <div className="dot-matrix pointer-events-none absolute inset-0 opacity-25 dark:opacity-20" />
                     {/* Light mode studio glow */}
@@ -482,20 +708,25 @@ export const Hero: React.FC = () => {
                           'radial-gradient(circle at 50% 42%, rgba(226, 232, 240, 0.44), rgba(45, 212, 191, 0.24) 40%, rgba(15, 23, 42, 0.6) 76%)',
                       }}
                     />
-                  </div>
+                  </motion.div>
 
-                  {/* Loading Preview inside the frame until Spline iframe finishes */}
-                  {!isRobotLoaded && (
+                  {/* Loading Preview inside the frame when intro is done/skipped before iframe settles */}
+                  {!isRobotLoaded && introPhase === 'done' && (
                     <div className="absolute inset-x-3 bottom-0 top-10 z-20 sm:inset-x-4 sm:top-12 lg:inset-x-6 lg:top-14">
                       <HeroStaticFallback isLoading />
                     </div>
                   )}
 
-                  {/* Layer 2 (Foreground Breakout): bottom-only clipping on mobile/tablet keeps head, shoulders, arms & hands unclipped */}
-                  <div
-                    className={`pointer-events-none absolute -inset-x-2 -top-8 bottom-0 z-20 mix-blend-multiply [clip-path:inset(-120px_-80px_0px_-80px)] sm:-inset-x-4 sm:-top-10 lg:-inset-x-10 lg:-top-12 lg:overflow-hidden lg:rounded-b-3xl lg:[clip-path:none] ${
-                      isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''
-                    }`}
+                  {/* Layer 2 (Foreground Breakout): GPU-composited transform transition + static bottom-only clip */}
+                  <motion.div
+                    style={
+                      isIntroRunning && !prefersReducedMotion
+                        ? { x: introX, y: introY, scale: introScale }
+                        : undefined
+                    }
+                    className={`pointer-events-none absolute -inset-x-2 -top-8 bottom-0 z-20 origin-center mix-blend-multiply [clip-path:inset(-160px_-80px_0px_-80px)] sm:-inset-x-4 sm:-top-10 lg:-inset-x-10 lg:-top-12 lg:overflow-hidden lg:rounded-b-3xl lg:[clip-path:none] ${
+                      isIntroRunning ? 'will-change-transform' : ''
+                    } ${isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''}`}
                   >
                     <iframe
                       src={SPLINE_ROBOT_URL}
@@ -503,40 +734,59 @@ export const Hero: React.FC = () => {
                       loading="eager"
                       tabIndex={allowIframePointer ? 0 : -1}
                       onLoad={() => setIsRobotLoaded(true)}
-                      onError={() => setHasLoadFailed(true)}
+                      onError={() => {
+                        setHasLoadFailed(true);
+                        if (introPhase !== 'done') skipIntro();
+                      }}
                       className={`h-full w-full origin-center border-0 scale-[1.32] translate-y-7 transition-opacity duration-500 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
                         isRobotLoaded ? 'opacity-100' : 'opacity-0'
                       } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
                       allow="autoplay; fullscreen; accelerometer; gyroscope"
                     />
-                  </div>
+                  </motion.div>
 
                   {/* Touch-safe tap-to-interact layer on mobile/tablet: vertical swipes scroll natively, tap activates direct 3D touch */}
-                  {isTouchDevice && isRobotLoaded && !isTouchOrbitActive && (
+                  {introPhase === 'done' && isTouchDevice && isRobotLoaded && !isTouchOrbitActive && (
                     <div
                       aria-hidden="true"
                       onPointerDown={handleTouchGuardDown}
                       onPointerUp={handleTouchGuardUp}
-                      className="absolute inset-x-3 bottom-12 top-6 z-20 touch-pan-y bg-transparent"
+                      className="absolute inset-x-2 -top-4 bottom-12 z-20 touch-pan-y bg-transparent"
                     />
                   )}
 
                   {/* Layer 3 (Front Lip): Clean crisp border on mobile/tablet without bottom blur; preserves desktop lip */}
-                  <div
+                  <motion.div
                     aria-hidden="true"
+                    initial={introPhase === 'waiting' ? { opacity: 0 } : false}
+                    animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
+                    transition={{
+                      duration: 0.6,
+                      delay: introPhase === 'playing' ? 0.95 : 0,
+                      ease: MOTION_EASE,
+                    }}
                     className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-5 rounded-b-2xl border-x border-b border-line-strong/85 bg-transparent sm:inset-x-4 sm:h-6 sm:rounded-b-3xl lg:inset-x-6 lg:h-7 lg:bg-gradient-to-t lg:from-slate-200/95 lg:via-slate-100/45 lg:to-transparent lg:dark:from-slate-900 lg:dark:via-slate-900/75 lg:dark:to-transparent"
                   />
 
                   {/* Asymmetric Floating Skill Cards positioned around the robot perimeter */}
                   {skillCards.map((card, index) => {
                     const CardIcon = card.Icon;
+                    const cardOpacity = introPhase === 'waiting' ? 0 : 1;
+                    const cardScale = introPhase === 'waiting' ? 0.92 : 1;
+                    const cardDelay =
+                      introPhase === 'playing' ? 1.15 + index * 0.09 : 0.25 + index * 0.08;
+
                     return (
                       <motion.div
                         key={card.id}
                         aria-hidden="true"
-                        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94 }}
-                        animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.45, delay: 0.25 + index * 0.08, ease: MOTION_EASE }}
+                        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92 }}
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : { opacity: cardOpacity, scale: cardScale }
+                        }
+                        transition={{ duration: 0.45, delay: cardDelay, ease: MOTION_EASE }}
                         style={prefersReducedMotion ? undefined : { y: card.scrollY }}
                         className={`absolute z-30 ${card.positionClass} ${
                           isTouchDevice ? 'pointer-events-none' : 'pointer-events-auto'
@@ -574,12 +824,19 @@ export const Hero: React.FC = () => {
                     );
                   })}
 
-                  {/* Scroll-safe Touch Interaction Toggle positioned bottom-left on touch devices to avoid robot/Spline badge overlap */}
+                  {/* Scroll-safe Touch Interaction Toggle positioned bottom-left on touch devices */}
                   {isTouchDevice && isRobotLoaded ? (
-                    <button
+                    <motion.button
                       type="button"
                       onClick={() => setIsTouchOrbitActive((prev) => !prev)}
                       aria-pressed={isTouchOrbitActive}
+                      initial={introPhase === 'waiting' ? { opacity: 0 } : false}
+                      animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
+                      transition={{
+                        duration: 0.4,
+                        delay: introPhase === 'playing' ? 1.35 : 0,
+                        ease: MOTION_EASE,
+                      }}
                       className={`absolute bottom-2.5 left-4 z-30 inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium shadow-sm transition-colors sm:bottom-3.5 sm:left-6 sm:min-h-[36px] sm:px-3 sm:text-[11px] ${
                         isTouchOrbitActive
                           ? 'border-accent/50 bg-accent text-white dark:text-slate-950'
@@ -597,7 +854,7 @@ export const Hero: React.FC = () => {
                           <span>Interact 3D</span>
                         </>
                       )}
-                    </button>
+                    </motion.button>
                   ) : (
                     <span className="pointer-events-none absolute bottom-2.5 right-5 z-30 rounded-full border border-line-strong/80 bg-surface-elevated/90 px-3 py-1 font-mono text-[11px] font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:bottom-3.5 sm:right-7 lg:right-10">
                       Interactive 3D
