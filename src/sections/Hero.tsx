@@ -23,7 +23,6 @@ import {
 import { PROFILE } from '../data/profile';
 import { MOTION_EASE } from '../components/motion/constants';
 import { MagneticWrap } from '../components/ui/MagneticWrap';
-import { ResumeButton } from '../components/ui/ResumeButton';
 
 const SPLINE_ROBOT_URL =
   'https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/';
@@ -385,13 +384,16 @@ export const Hero: React.FC = () => {
                 </a>
               </MagneticWrap>
 
-              <ResumeButton
-                variant="secondary"
-                size="md"
-                label="Download Resume"
-                compactMobile
-                className="w-full sm:w-auto"
-              />
+              <a
+                href="#contact"
+                className="group inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-2.5 py-2.5 text-[12px] font-medium text-ink transition-all duration-200 active:scale-[0.98] hover:border-accent/55 hover:bg-surface-secondary min-[375px]:px-3.5 min-[375px]:text-[13px] sm:w-auto sm:gap-2 sm:px-5 sm:py-3 sm:text-base"
+              >
+                <Mail
+                  className="h-3.5 w-3.5 shrink-0 text-accent transition-transform duration-200 group-hover:scale-105 sm:h-4 sm:w-4"
+                  aria-hidden="true"
+                />
+                <span>Get in Touch</span>
+              </a>
             </TextBlock>
 
             {/* Secondary Social / Contact Links — compact 3-up single row on mobile, full inline on sm+ */}

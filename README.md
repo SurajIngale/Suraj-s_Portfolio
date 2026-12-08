@@ -21,32 +21,20 @@ src/
 │   ├── layout/       # Navbar, Footer
 │   ├── motion/       # Reveal animation wrapper
 │   ├── three/        # ThreeDWave particle background
-│   └── ui/           # MonogramLogo, SectionHeader, ResumeButton, ProjectVisual
+│   └── ui/           # MonogramLogo, SectionHeader, DomainArtwork, MagneticWrap, SpotlightCard
 ├── data/             # Typed portfolio content
 ├── hooks/            # useTheme
 ├── sections/         # Hero, Highlights, About, Projects, Experience, Skills, Workflow,
 │                     # EngineeringHighlights, CurrentlyExploring, Education, Contact
 ├── types/            # TypeScript interfaces
-├── utils/            # Resume download helper
 ├── App.tsx
 ├── main.tsx
 └── index.css
 public/
-├── assets/resume/    # Place Suraj_Ingale_Resume.pdf here
 ├── 404.html          # GitHub Pages SPA fallback redirect
 ├── favicon.svg
 └── robots.txt
 ```
-
-## Resume Setup
-
-Place the resume PDF at:
-
-```text
-public/assets/resume/Suraj_Ingale_Resume.pdf
-```
-
-`src/utils/resume.ts` resolves the file relative to `import.meta.env.BASE_URL`, checks for a valid PDF response before triggering a download, and displays a graceful status message if the file has not been added yet.
 
 ## Local Development
 

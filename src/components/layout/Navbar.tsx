@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Moon, Sun, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Moon, Sun, Menu, X } from 'lucide-react';
 import { NAV_ITEMS } from '../../data/navigation';
 import { Theme } from '../../types';
 import { MonogramLogo } from '../ui/MonogramLogo';
-import { ResumeButton } from '../ui/ResumeButton';
 
 interface NavbarProps {
   theme: Theme;
@@ -226,7 +225,17 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
               </span>
             </button>
 
-            <ResumeButton variant="primary" size="sm" label="Resume" />
+            <a
+              href="#contact"
+              onClick={() => handleNavClick('#contact')}
+              className="group inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-accent-hover hover:shadow-card dark:text-slate-950"
+            >
+              <span>Let&apos;s Connect</span>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </a>
           </div>
 
           {/* Mobile Controls — 44x44 minimum comfortable touch targets */}
@@ -321,12 +330,17 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
               })}
             </ul>
             <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-line pt-4">
-              <ResumeButton
-                variant="primary"
-                size="md"
-                label="Download Resume"
-                className="w-full"
-              />
+              <a
+                href="#contact"
+                onClick={() => handleNavClick('#contact')}
+                className="group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-medium text-white shadow-sm transition-all duration-200 active:scale-[0.98] hover:bg-accent-hover dark:text-slate-950"
+              >
+                <span>Let&apos;s Connect</span>
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </a>
             </div>
           </motion.div>
         )}

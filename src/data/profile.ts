@@ -1,8 +1,5 @@
 import { HighlightItem, PhilosophyPrinciple } from '../types';
 
-export const RESUME_PATH = `${import.meta.env.BASE_URL}assets/resume/Suraj_Ingale_Resume.pdf`;
-export const RESUME_FILENAME = 'Suraj_Ingale_Resume.pdf';
-
 export const PROFILE = {
   name: 'Suraj Ingale',
   brandMark: 'SI',

@@ -3,7 +3,6 @@ import { ArrowUpRight, Check, Copy, Github, Linkedin, Mail, MapPin } from 'lucid
 import { PROFILE } from '../data/profile';
 import { Reveal } from '../components/motion/Reveal';
 import { MagneticWrap } from '../components/ui/MagneticWrap';
-import { ResumeButton } from '../components/ui/ResumeButton';
 import { SectionHeader } from '../components/ui/SectionHeader';
 
 const legacyCopy = (text: string): boolean => {
@@ -130,12 +129,19 @@ export const Contact: React.FC = () => {
                   </a>
                 </MagneticWrap>
 
-                <ResumeButton
-                  variant="secondary"
-                  size="md"
-                  label="Download Resume"
-                  className="w-full min-[460px]:w-auto"
-                />
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-5 py-3 text-sm font-medium text-ink transition-all active:scale-[0.98] hover:border-accent/55 hover:bg-surface-secondary min-[460px]:w-auto sm:text-base"
+                >
+                  <Linkedin className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>Connect on LinkedIn</span>
+                  <ArrowUpRight
+                    className="h-4 w-4 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+                    aria-hidden="true"
+                  />
+                </a>
 
                 {/* Accessible Copy Email Button + Separate Live Region */}
                 <div className="relative inline-flex w-full items-center min-[460px]:w-auto">
@@ -193,29 +199,6 @@ export const Contact: React.FC = () => {
                 </a>
 
                 <a
-                  href={PROFILE.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex min-h-[56px] items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3.5 transition-all active:scale-[0.99] hover:border-accent/50 hover:shadow-sm sm:p-4"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-secondary text-accent">
-                      <Linkedin className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-mono text-[10px] uppercase text-ink-muted sm:text-[11px]">
-                        LinkedIn
-                      </p>
-                      <p className="truncate text-sm font-medium text-ink">Connect on LinkedIn</p>
-                    </div>
-                  </div>
-                  <ArrowUpRight
-                    className="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
-                    aria-hidden="true"
-                  />
-                </a>
-
-                <a
                   href={PROFILE.github}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -238,9 +221,16 @@ export const Contact: React.FC = () => {
                   />
                 </a>
 
-                <div className="flex items-center gap-2.5 px-2 pt-1.5 text-xs text-ink-muted">
-                  <MapPin className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                  <span>{PROFILE.location}</span>
+                <div className="flex min-h-[56px] items-center gap-3 rounded-xl border border-line bg-surface/75 p-3.5 sm:p-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-secondary text-accent">
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] uppercase text-ink-muted sm:text-[11px]">
+                      Location
+                    </p>
+                    <p className="truncate text-sm font-medium text-ink">{PROFILE.location}</p>
+                  </div>
                 </div>
               </Reveal>
             </div>
