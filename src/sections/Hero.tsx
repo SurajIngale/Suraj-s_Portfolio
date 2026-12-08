@@ -484,20 +484,6 @@ export const Hero: React.FC = () => {
         </motion.div>
       )}
 
-      {/* Subtle Skip Intro Control on mobile during entrance */}
-      {isIntroRunning && (
-        <button
-          type="button"
-          onClick={skipIntro}
-          className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] left-1/2 z-[60] inline-flex min-h-[40px] -translate-x-1/2 items-center gap-2 rounded-full border border-line-strong bg-surface-elevated/90 px-4 py-1.5 font-mono text-xs font-medium text-ink-secondary shadow-glass backdrop-blur-md transition-colors active:scale-95 hover:text-ink lg:hidden"
-        >
-          {introPhase === 'waiting' && (
-            <span className="h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
-          )}
-          <span>{introPhase === 'waiting' ? 'Loading 3D · Skip' : 'Skip Intro'}</span>
-        </button>
-      )}
-
       {/* Blueprint grid + grain + theme-aware ambient lighting */}
       <div
         aria-hidden="true"
