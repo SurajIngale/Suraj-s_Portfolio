@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { Application as SplineApplication } from '@splinetool/runtime';
 import {
+  preloadSplineAssets,
   requestSplineRenderFrame,
   type SceneLoadStatus,
   type SceneRenderStatus,
@@ -189,10 +190,14 @@ export const SplineRobotCanvas: React.FC<SplineRobotCanvasProps> = ({
       setRenderStatus('idle');
 
       try {
-        const { Application } = await import('@splinetool/runtime');
+        const wasmPath = `${import.meta.env.BASE_URL}wasm`;
+        const { runtimePromise, sceneBufferPromise } = preloadSplineAssets(sceneUrl, wasmPath);
+        const [{ Application }, sceneBuffer] = await Promise.all([
+          runtimePromise,
+          sceneBufferPromise,
+        ]);
         if (cancelled) return;
 
-        const wasmPath = `${import.meta.env.BASE_URL}wasm`;
         const app = new Application(canvas, {
           wasmPath,
           renderMode: 'auto',
@@ -203,7 +208,7 @@ export const SplineRobotCanvas: React.FC<SplineRobotCanvasProps> = ({
         canvas.addEventListener('rendered', handleRendered);
         firstFrameListenerAttached = true;
 
-        await app.load(sceneUrl);
+        await app.start(sceneBuffer.slice(0));
 
         if (cancelled) {
           try {
@@ -212,6 +217,21 @@ export const SplineRobotCanvas: React.FC<SplineRobotCanvasProps> = ({
             // Ignore disposal errors on cancelled load
           }
           return;
+        }
+
+        // Cap mobile WebGL pixel ratio at 2x to keep fillrate fast on 3x/4x mobile displays
+        const isMobileDevice =
+          typeof navigator !== 'undefined' &&
+          /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const internalApp = app as unknown as {
+          _renderer?: { setPixelRatio?: (dpr: number) => void; getPixelRatio?: () => number };
+        };
+        if (isMobileDevice && internalApp._renderer?.setPixelRatio) {
+          const cappedDpr = Math.min(window.devicePixelRatio || 1, 2);
+          const currentDpr = internalApp._renderer.getPixelRatio?.() ?? cappedDpr;
+          if (currentDpr > cappedDpr) {
+            internalApp._renderer.setPixelRatio(cappedDpr);
+          }
         }
 
         const caps = detectWebGLCapabilities(canvas);

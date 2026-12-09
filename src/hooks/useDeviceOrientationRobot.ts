@@ -66,6 +66,7 @@ export interface OrientationRobotConfig {
   /** Frame-rate independent exponential smoothing rates (higher = snappier) */
   headDamping: number;
   bodyDamping: number;
+  parallaxDamping: number;
   /** Maximum head Euler rotation offsets (radians) */
   headMaxYaw: number;
   headMaxPitch: number;
@@ -86,14 +87,15 @@ export const DEFAULT_ORIENTATION_CONFIG: OrientationRobotConfig = {
   sensitivityY: 0.95,
   headDamping: 9.5,
   bodyDamping: 5.2,
-  headMaxYaw: 0.42,
-  headMaxPitch: 0.28,
-  headMaxRoll: 0.09,
-  bodyMaxYaw: 0.14,
-  bodyMaxPitch: 0.08,
-  bodyMaxRoll: 0.05,
-  parallaxRangeX: 9,
-  parallaxRangeY: 7,
+  parallaxDamping: 6.4,
+  headMaxYaw: 0.31,
+  headMaxPitch: 0.24,
+  headMaxRoll: 0.07,
+  bodyMaxYaw: 0.065,
+  bodyMaxPitch: 0.045,
+  bodyMaxRoll: 0.025,
+  parallaxRangeX: 10,
+  parallaxRangeY: 8,
 };
 
 interface EulerSnapshot {
@@ -315,13 +317,18 @@ export const useDeviceOrientationRobot = ({
   });
 
   const targetTiltRef = useRef({ x: 0, y: 0 });
+  const desktopTargetRef = useRef({ x: 0, y: 0 });
   const touchTargetRef = useRef({ x: 0, y: 0, activeUntil: 0 });
   const headSmoothRef = useRef({ x: 0, y: 0 });
   const bodySmoothRef = useRef({ x: 0, y: 0 });
+  const parallaxSmoothRef = useRef({ x: 0, y: 0 });
   const rafIdRef = useRef<number | null>(null);
+  const startRafRef = useRef<(() => void) | null>(null);
   const lastFrameTimeRef = useRef<number>(0);
 
-  // Depth-based parallax MotionValues (GPU-composited without React renders)
+  // Normalized [-1, 1] shared motion values + pixel-scaled convenience values (zero React renders)
+  const motionX: MotionValue<number> = useMotionValue(0);
+  const motionY: MotionValue<number> = useMotionValue(0);
   const tiltParallaxX: MotionValue<number> = useMotionValue(0);
   const tiltParallaxY: MotionValue<number> = useMotionValue(0);
 
@@ -410,11 +417,15 @@ export const useDeviceOrientationRobot = ({
 
     headSmoothRef.current = { x: 0, y: 0 };
     bodySmoothRef.current = { x: 0, y: 0 };
+    parallaxSmoothRef.current = { x: 0, y: 0 };
     targetTiltRef.current = { x: 0, y: 0 };
+    desktopTargetRef.current = { x: 0, y: 0 };
+    motionX.set(0);
+    motionY.set(0);
     tiltParallaxX.set(0);
     tiltParallaxY.set(0);
     requestSplineRenderFrame(splineAppRef.current);
-  }, [splineAppRef, tiltParallaxX, tiltParallaxY]);
+  }, [motionX, motionY, splineAppRef, tiltParallaxX, tiltParallaxY]);
 
   // Cache robot hierarchy objects when the Spline scene finishes loading
   useEffect(() => {
@@ -682,12 +693,15 @@ export const useDeviceOrientationRobot = ({
 
     if (requiresExplicitPermission()) {
       // iOS 13+ requires requestPermission() inside a direct user tap.
-      // Keep the robot rendering in idle/touch fallback and show the Enable Motion control.
+      // Attach a passive listener without prompting: if permission was already granted
+      // in this session, events start immediately and auto-hide Enable Motion;
+      // otherwise zero events arrive and the Enable Motion button stays available.
       updateAvailability('unknown');
       updatePermission('needs-permission');
-      updateCalibrationStatus('uncalibrated');
       updateStatus('needs-permission');
       updateInteractionMode('idle');
+      attachSensorListener();
+      updateCalibrationStatus('uncalibrated');
       return () => {
         detachSensorListener();
       };
@@ -761,17 +775,25 @@ export const useDeviceOrientationRobot = ({
     updateStatus,
   ]);
 
-  // Gentle touch-drag fallback handler (preserves native vertical scrolling)
-  const handleFallbackPointerMove = useCallback(
-    (clientX: number, clientY: number, rect: DOMRect) => {
-      if (!enabled || prefersReducedMotion || statusRef.current === 'active') return;
-      if (rect.width <= 0 || rect.height <= 0) return;
+  // Unified pointer handler: drives desktop mouse parallax and mobile touch fallback smoothly
+  const handlePointerMove = useCallback(
+    (clientX: number, clientY: number, rect: DOMRect, pointerType?: string) => {
+      if (prefersReducedMotion || rect.width <= 0 || rect.height <= 0) return;
       if (!isFiniteNumber(clientX) || !isFiniteNumber(clientY)) return;
 
       const nx = clamp((clientX - (rect.left + rect.width / 2)) / (rect.width / 2), -1, 1);
       const ny = clamp((clientY - (rect.top + rect.height / 2)) / (rect.height / 2), -1, 1);
       if (!isFiniteNumber(nx) || !isFiniteNumber(ny)) return;
 
+      if (!enabled) {
+        if (pointerType && pointerType !== 'mouse') return;
+        desktopTargetRef.current = { x: nx, y: ny };
+        updateInteractionMode('mouse');
+        startRafRef.current?.();
+        return;
+      }
+
+      if (statusRef.current === 'active') return;
       touchTargetRef.current = {
         x: nx * 0.85,
         y: ny * 0.7,
@@ -782,24 +804,31 @@ export const useDeviceOrientationRobot = ({
     [enabled, prefersReducedMotion, updateInteractionMode]
   );
 
-  // Dedicated requestAnimationFrame interpolation loop for Head, Body, and Parallax
-  useEffect(() => {
-    const shouldAnimate =
-      enabled &&
-      !prefersReducedMotion &&
-      isRobotLoaded &&
-      isHeroVisible &&
-      isTabVisible;
+  const handlePointerLeave = useCallback(() => {
+    if (enabled || prefersReducedMotion) return;
+    desktopTargetRef.current = { x: 0, y: 0 };
+    startRafRef.current?.();
+  }, [enabled, prefersReducedMotion]);
 
-    if (!shouldAnimate) {
+  // Backward-compatible alias for mobile touch fallback callers
+  const handleFallbackPointerMove = handlePointerMove;
+
+  // Dedicated requestAnimationFrame interpolation loop for Head, Body, and Multi-Layer Parallax
+  useEffect(() => {
+    const shouldAllowRaf = !prefersReducedMotion && isHeroVisible && isTabVisible;
+
+    const stopRaf = () => {
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
+    };
+
+    if (!shouldAllowRaf) {
+      stopRaf();
+      startRafRef.current = null;
       return;
     }
-
-    lastFrameTimeRef.current = performance.now();
 
     const step = (now: number) => {
       const rawDt = (now - lastFrameTimeRef.current) / 1000;
@@ -809,7 +838,10 @@ export const useDeviceOrientationRobot = ({
       let goalX = 0;
       let goalY = 0;
 
-      if (statusRef.current === 'active' && calibrationRef.current.ready) {
+      if (!enabled) {
+        goalX = isFiniteNumber(desktopTargetRef.current.x) ? desktopTargetRef.current.x : 0;
+        goalY = isFiniteNumber(desktopTargetRef.current.y) ? desktopTargetRef.current.y : 0;
+      } else if (statusRef.current === 'active' && calibrationRef.current.ready) {
         goalX = isFiniteNumber(targetTiltRef.current.x) ? targetTiltRef.current.x : 0;
         goalY = isFiniteNumber(targetTiltRef.current.y) ? targetTiltRef.current.y : 0;
       } else {
@@ -832,70 +864,111 @@ export const useDeviceOrientationRobot = ({
         }
       }
 
-      const headAlpha = 1 - Math.exp(-settings.headDamping * dt);
-      const bodyAlpha = 1 - Math.exp(-settings.bodyDamping * dt);
+      const parallaxAlpha = 1 - Math.exp(-settings.parallaxDamping * dt);
+      parallaxSmoothRef.current.x += (goalX - parallaxSmoothRef.current.x) * parallaxAlpha;
+      bodySmoothRef.current.x += (goalX - bodySmoothRef.current.x) * (1 - Math.exp(-settings.bodyDamping * dt));
+      bodySmoothRef.current.y += (goalY - bodySmoothRef.current.y) * (1 - Math.exp(-settings.bodyDamping * dt));
+      parallaxSmoothRef.current.y += (goalY - parallaxSmoothRef.current.y) * parallaxAlpha;
 
-      headSmoothRef.current.x += (goalX - headSmoothRef.current.x) * headAlpha;
-      headSmoothRef.current.y += (goalY - headSmoothRef.current.y) * headAlpha;
-      bodySmoothRef.current.x += (goalX - bodySmoothRef.current.x) * bodyAlpha;
-      bodySmoothRef.current.y += (goalY - bodySmoothRef.current.y) * bodyAlpha;
+      const px = parallaxSmoothRef.current.x;
+      const py = parallaxSmoothRef.current.y;
 
-      const hx = headSmoothRef.current.x;
-      const hy = headSmoothRef.current.y;
-      const bx = bodySmoothRef.current.x;
-      const by = bodySmoothRef.current.y;
+      if (isFiniteNumber(px) && isFiniteNumber(py)) {
+        motionX.set(px);
+        motionY.set(py);
+        tiltParallaxX.set(px * settings.parallaxRangeX);
+        tiltParallaxY.set(py * settings.parallaxRangeY);
+      }
 
-      let mutatedScene = false;
+      // On mobile/touch mode, drive Spline robot head and upper-body rotations smoothly
+      if (enabled && isRobotLoaded) {
+        const headAlpha = 1 - Math.exp(-settings.headDamping * dt);
+        headSmoothRef.current.x += (goalX - headSmoothRef.current.x) * headAlpha;
+        headSmoothRef.current.y += (goalY - headSmoothRef.current.y) * headAlpha;
 
-      const head = headObjRef.current;
-      const baseHead = baseHeadRotRef.current;
-      if (head && baseHead && isFiniteNumber(hx) && isFiniteNumber(hy)) {
-        const headShare = isHeadChildOfBodyRef.current ? 0.72 : 1.0;
-        const nextY = baseHead.y + hx * settings.headMaxYaw * headShare;
-        const nextX = baseHead.x + hy * settings.headMaxPitch * headShare;
-        const nextZ = baseHead.z - hx * settings.headMaxRoll * headShare;
-        if (isFiniteNumber(nextX) && isFiniteNumber(nextY) && isFiniteNumber(nextZ)) {
-          head.rotation.y = nextY;
-          head.rotation.x = nextX;
-          head.rotation.z = nextZ;
-          mutatedScene = true;
+        const hx = headSmoothRef.current.x;
+        const hy = headSmoothRef.current.y;
+        const bx = bodySmoothRef.current.x;
+        const by = bodySmoothRef.current.y;
+
+        let mutatedScene = false;
+
+        const head = headObjRef.current;
+        const baseHead = baseHeadRotRef.current;
+        if (head && baseHead && isFiniteNumber(hx) && isFiniteNumber(hy)) {
+          const headShare = isHeadChildOfBodyRef.current ? 0.72 : 1.0;
+          const nextY = baseHead.y + hx * settings.headMaxYaw * headShare;
+          const nextX = baseHead.x + hy * settings.headMaxPitch * headShare;
+          const nextZ = baseHead.z - hx * settings.headMaxRoll * headShare;
+          if (isFiniteNumber(nextX) && isFiniteNumber(nextY) && isFiniteNumber(nextZ)) {
+            head.rotation.y = nextY;
+            head.rotation.x = nextX;
+            head.rotation.z = nextZ;
+            mutatedScene = true;
+          }
+        }
+
+        const body = bodyObjRef.current;
+        const baseBody = baseBodyRotRef.current;
+        if (body && baseBody && isFiniteNumber(bx) && isFiniteNumber(by)) {
+          const nextY = baseBody.y + bx * settings.bodyMaxYaw;
+          const nextX = baseBody.x + by * settings.bodyMaxPitch;
+          const nextZ = baseBody.z - bx * settings.bodyMaxRoll;
+          if (isFiniteNumber(nextX) && isFiniteNumber(nextY) && isFiniteNumber(nextZ)) {
+            body.rotation.y = nextY;
+            body.rotation.x = nextX;
+            body.rotation.z = nextZ;
+            mutatedScene = true;
+          }
+        }
+
+        // Request Spline auto-mode render so mobile canvas does not freeze after TAA settles
+        if (mutatedScene) {
+          requestSplineRenderFrame(splineAppRef.current);
         }
       }
 
-      const body = bodyObjRef.current;
-      const baseBody = baseBodyRotRef.current;
-      if (body && baseBody && isFiniteNumber(bx) && isFiniteNumber(by)) {
-        const nextY = baseBody.y + bx * settings.bodyMaxYaw;
-        const nextX = baseBody.x + by * settings.bodyMaxPitch;
-        const nextZ = baseBody.z - bx * settings.bodyMaxRoll;
-        if (isFiniteNumber(nextX) && isFiniteNumber(nextY) && isFiniteNumber(nextZ)) {
-          body.rotation.y = nextY;
-          body.rotation.x = nextX;
-          body.rotation.z = nextZ;
-          mutatedScene = true;
+      // On desktop mode, pause RAF automatically once mouse parallax has settled
+      if (!enabled) {
+        const settledX = Math.abs(goalX - px) < 0.0005;
+        const settledY = Math.abs(goalY - py) < 0.0005;
+        if (settledX && settledY) {
+          motionX.set(goalX);
+          motionY.set(goalY);
+          tiltParallaxX.set(goalX * settings.parallaxRangeX);
+          tiltParallaxY.set(goalY * settings.parallaxRangeY);
+          rafIdRef.current = null;
+          return;
         }
-      }
-
-      // Request Spline auto-mode render so mobile canvas does not freeze after TAA settles
-      if (mutatedScene) {
-        requestSplineRenderFrame(splineAppRef.current);
-      }
-
-      if (isFiniteNumber(bx) && isFiniteNumber(by)) {
-        tiltParallaxX.set(bx * settings.parallaxRangeX);
-        tiltParallaxY.set(by * settings.parallaxRangeY);
       }
 
       rafIdRef.current = requestAnimationFrame(step);
     };
 
-    rafIdRef.current = requestAnimationFrame(step);
+    const ensureRaf = () => {
+      if (rafIdRef.current === null) {
+        lastFrameTimeRef.current = performance.now();
+        rafIdRef.current = requestAnimationFrame(step);
+      }
+    };
+
+    startRafRef.current = ensureRaf;
+
+    // On mobile, run RAF while robot is loaded; on desktop, start on-demand on pointer move/leave
+    if (enabled && isRobotLoaded) {
+      ensureRaf();
+    } else if (!enabled) {
+      const needsSettle =
+        Math.abs(desktopTargetRef.current.x - parallaxSmoothRef.current.x) >= 0.0005 ||
+        Math.abs(desktopTargetRef.current.y - parallaxSmoothRef.current.y) >= 0.0005;
+      if (needsSettle) {
+        ensureRaf();
+      }
+    }
 
     return () => {
-      if (rafIdRef.current !== null) {
-        cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
+      stopRaf();
+      startRafRef.current = null;
     };
   }, [
     enabled,
@@ -903,6 +976,8 @@ export const useDeviceOrientationRobot = ({
     isRobotLoaded,
     isHeroVisible,
     isTabVisible,
+    motionX,
+    motionY,
     settings.bodyDamping,
     settings.bodyMaxPitch,
     settings.bodyMaxRoll,
@@ -911,6 +986,7 @@ export const useDeviceOrientationRobot = ({
     settings.headMaxPitch,
     settings.headMaxRoll,
     settings.headMaxYaw,
+    settings.parallaxDamping,
     settings.parallaxRangeX,
     settings.parallaxRangeY,
     splineAppRef,
@@ -957,11 +1033,16 @@ export const useDeviceOrientationRobot = ({
     motionStatus,
     sensorAvailability,
     permissionStatus,
+    requiresPermission: requiresExplicitPermission(),
     calibrationStatus,
     interactionMode,
     requestMotionPermission,
     recalibrate: resetCalibration,
+    handlePointerMove,
+    handlePointerLeave,
     handleFallbackPointerMove,
+    motionX,
+    motionY,
     tiltParallaxX,
     tiltParallaxY,
     getDiagnosticsSnapshot,

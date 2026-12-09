@@ -1,11 +1,8 @@
-import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  animate,
   motion,
-  useMotionValue,
   useReducedMotion,
   useScroll,
-  useSpring,
   useTransform,
 } from 'framer-motion';
 import {
@@ -27,10 +24,11 @@ import { PROFILE } from '../data/profile';
 import { MOTION_EASE } from '../components/motion/constants';
 import { MagneticWrap } from '../components/ui/MagneticWrap';
 import { SplineRobotCanvas } from '../components/three/SplineRobotCanvas';
-import type {
-  SceneLoadStatus,
-  SceneRenderStatus,
-  SplineCanvasDiagnostics,
+import {
+  preloadSplineAssets,
+  type SceneLoadStatus,
+  type SceneRenderStatus,
+  type SplineCanvasDiagnostics,
 } from '../components/three/splineUtils';
 import { useDeviceOrientationRobot } from '../hooks/useDeviceOrientationRobot';
 
@@ -39,7 +37,7 @@ const RobotDebugPanel = lazy(() =>
 );
 
 const SPLINE_SCENE_PATH = `${import.meta.env.BASE_URL}scenes/nexbot.splinecode`;
-const INTRO_SESSION_KEY = 'hero-robot-intro-played';
+const SPLINE_WASM_PATH = `${import.meta.env.BASE_URL}wasm`;
 const MAX_RECOVERY_ATTEMPTS = 1;
 
 const isDebugQueryEnabled = (): boolean => {
@@ -51,8 +49,6 @@ const isDebugQueryEnabled = (): boolean => {
   }
 };
 
-type MobileIntroPhase = 'waiting' | 'playing' | 'done';
-
 const supportsWebGL = (): boolean => {
   if (typeof document === 'undefined') return false;
   try {
@@ -63,21 +59,12 @@ const supportsWebGL = (): boolean => {
   }
 };
 
-const getInitialIntroPhase = (): MobileIntroPhase => {
-  if (typeof window === 'undefined') return 'done';
-  try {
-    if (window.matchMedia('(min-width: 1024px)').matches) return 'done';
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'done';
-    if (window.scrollY > 80) return 'done';
-    if (sessionStorage.getItem(INTRO_SESSION_KEY) === '1') return 'done';
-    if (!supportsWebGL()) return 'done';
-    return 'waiting';
-  } catch {
-    return 'done';
-  }
-};
+// Start fetching the Spline runtime, scene binary, and WASM decoder immediately on module load
+if (typeof window !== 'undefined' && supportsWebGL()) {
+  preloadSplineAssets(SPLINE_SCENE_PATH, SPLINE_WASM_PATH);
+}
 
-const HeroStaticFallback: React.FC<{ isLoading?: boolean }> = ({ isLoading = false }) => (
+const HeroStaticFallback: React.FC = () => (
   <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-secondary/75 p-5 sm:rounded-3xl sm:p-8">
     <div className="blueprint-grid pointer-events-none absolute inset-0 opacity-70" />
     <div
@@ -93,12 +80,8 @@ const HeroStaticFallback: React.FC<{ isLoading?: boolean }> = ({ isLoading = fal
           SYSTEM // ARCHITECTURE
         </span>
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted sm:text-xs">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isLoading ? 'bg-domain-amber motion-safe:animate-pulse' : 'bg-domain-emerald'
-            }`}
-          />
-          {isLoading ? 'Loading 3D...' : 'Active'}
+          <span className="h-2 w-2 rounded-full bg-domain-emerald" />
+          Active
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2.5 font-mono text-[11px] sm:gap-3 sm:text-xs">
@@ -125,7 +108,6 @@ const HeroStaticFallback: React.FC<{ isLoading?: boolean }> = ({ isLoading = fal
 
 export const Hero: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
-  const [introPhase, setIntroPhase] = useState<MobileIntroPhase>(getInitialIntroPhase);
   const [shouldLoad3D, setShouldLoad3D] = useState(
     () => typeof window !== 'undefined' && supportsWebGL()
   );
@@ -136,6 +118,7 @@ export const Hero: React.FC = () => {
   const [recoveryAttempt, setRecoveryAttempt] = useState(0);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+  const [isTabletViewport, setIsTabletViewport] = useState(false);
   const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [isTouchOrbitActive, setIsTouchOrbitActive] = useState(false);
   const [debugEnabled] = useState<boolean>(isDebugQueryEnabled);
@@ -145,14 +128,7 @@ export const Hero: React.FC = () => {
   const canvasDiagnosticsRef = useRef<(() => SplineCanvasDiagnostics) | null>(null);
   const recoveryTimerRef = useRef<number | null>(null);
   const contextLossTimerRef = useRef<number | null>(null);
-  const introPhaseRef = useRef<MobileIntroPhase>(introPhase);
-  introPhaseRef.current = introPhase;
   const tapStartRef = useRef<{ x: number; y: number } | null>(null);
-
-  // Motion values driving the mobile full-screen -> Hero container robot transition
-  const introX = useMotionValue(0);
-  const introY = useMotionValue(0);
-  const introScale = useMotionValue(1);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -175,23 +151,17 @@ export const Hero: React.FC = () => {
     [0, isDesktopViewport ? -10 : -4]
   );
 
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const smoothPointerX = useSpring(pointerX, { stiffness: 120, damping: 20 });
-  const smoothPointerY = useSpring(pointerY, { stiffness: 120, damping: 20 });
-  const pointerXInvert = useTransform(smoothPointerX, (v) => -v * 0.75);
-  const pointerYInvert = useTransform(smoothPointerY, (v) => -v * 0.75);
-
-  // Mobile/tablet orientation controller (preserves desktop mouse LookAt intact)
+  // Shared motion controller: desktop mouse, mobile gyroscope, or touch/idle fallback
   const useOrientationController = isTouchDevice;
   const {
-    motionStatus,
     permissionStatus,
+    requiresPermission,
     requestMotionPermission,
     recalibrate,
-    handleFallbackPointerMove,
-    tiltParallaxX,
-    tiltParallaxY,
+    handlePointerMove,
+    handlePointerLeave,
+    motionX,
+    motionY,
     getDiagnosticsSnapshot,
   } = useDeviceOrientationRobot({
     enabled: useOrientationController,
@@ -201,173 +171,75 @@ export const Hero: React.FC = () => {
     isRobotLoaded,
   });
 
-  // Depth-based parallax transforms for studio backdrop & floating foreground cards
-  const stageBgParallaxX = useTransform(tiltParallaxX, (v) => -v * 0.9);
-  const stageBgParallaxY = useTransform(tiltParallaxY, (v) => -v * 0.9);
-  const cardMobileBackendX = useTransform(tiltParallaxX, (v) => v * 0.55);
-  const cardMobileBackendY = useTransform(tiltParallaxY, (v) => v * 0.5);
-  const cardMobileFrontendX = useTransform(tiltParallaxX, (v) => -v * 0.45);
-  const cardMobileFrontendY = useTransform(tiltParallaxY, (v) => v * 0.6);
-  const cardMobileDatabaseX = useTransform(tiltParallaxX, (v) => v * 0.4);
-  const cardMobileDatabaseY = useTransform(tiltParallaxY, (v) => -v * 0.45);
+  // Scale parallax amplitude by viewport size so mobile stays subtle without edge exposure
+  const depthScale = isDesktopViewport ? 1 : isTabletViewport ? 0.9 : 0.78;
 
-  const markIntroPlayed = useCallback(() => {
-    try {
-      sessionStorage.setItem(INTRO_SESSION_KEY, '1');
-    } catch {
-      // Ignore storage errors in restricted environments
-    }
-  }, []);
-
-  const skipIntro = useCallback(() => {
-    introX.stop();
-    introY.stop();
-    introScale.stop();
-    introX.set(0);
-    introY.set(0);
-    introScale.set(1);
-    markIntroPlayed();
-    setIntroPhase('done');
-  }, [introScale, introX, introY, markIntroPlayed]);
+  // Multi-layer depth parallax derived from the single shared normalized motion controller:
+  // 1) Distant background (grain texture): 3-5px
+  const distantBgX = useTransform(motionX, (v) => -v * 4 * depthScale);
+  const distantBgY = useTransform(motionY, (v) => -v * 3 * depthScale);
+  // 2) Background grids & patterns: 5-8px
+  const gridBgX = useTransform(motionX, (v) => -v * 6.5 * depthScale);
+  const gridBgY = useTransform(motionY, (v) => -v * 5.5 * depthScale);
+  const stagePatternX = useTransform(motionX, (v) => -v * 7.5 * depthScale);
+  const stagePatternY = useTransform(motionY, (v) => -v * 6 * depthScale);
+  // 3) Ambient gradient & lighting: 6-10px
+  const ambientBgX = useTransform(motionX, (v) => -v * 8.5 * depthScale);
+  const ambientBgY = useTransform(motionY, (v) => -v * 7.5 * depthScale);
+  const stageGlowX = useTransform(motionX, (v) => -v * 9.5 * depthScale);
+  const stageGlowY = useTransform(motionY, (v) => -v * 8 * depthScale);
+  // 4) Recessed hero stage container 3D rotation: 1-2 degrees
+  const stageRotateY = useTransform(motionX, (v) => v * 1.6 * depthScale);
+  const stageRotateX = useTransform(motionY, (v) => -v * 1.3 * depthScale);
+  // 5) Floating & foreground decorative skill cards (closer = stronger, same-direction depth):
+  //    Frontend (mid floating): 8-15px | Backend & Database (foreground): 12-20px
+  const cardBackendX = useTransform(motionX, (v) => v * 13 * depthScale);
+  const cardBackendParallaxY = useTransform(motionY, (v) => v * 10 * depthScale);
+  const cardFrontendX = useTransform(motionX, (v) => v * 10 * depthScale);
+  const cardFrontendParallaxY = useTransform(motionY, (v) => v * 8 * depthScale);
+  const cardDatabaseX = useTransform(motionX, (v) => v * 16 * depthScale);
+  const cardDatabaseParallaxY = useTransform(motionY, (v) => v * 12 * depthScale);
 
   useEffect(() => {
     const touchMq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const tabletMq = window.matchMedia('(min-width: 640px)');
     const desktopMq = window.matchMedia('(min-width: 1024px)');
     const update = () => {
       setIsTouchDevice(touchMq.matches);
+      setIsTabletViewport(tabletMq.matches);
       setIsDesktopViewport(desktopMq.matches);
-      if (desktopMq.matches && introPhaseRef.current !== 'done') {
-        skipIntro();
-      }
     };
     update();
     touchMq.addEventListener('change', update);
+    tabletMq.addEventListener('change', update);
     desktopMq.addEventListener('change', update);
     return () => {
       touchMq.removeEventListener('change', update);
+      tabletMq.removeEventListener('change', update);
       desktopMq.removeEventListener('change', update);
     };
-  }, [skipIntro]);
-
-  // Cancel intro immediately if reduced motion becomes active (robot still renders)
-  useEffect(() => {
-    if (prefersReducedMotion && introPhase !== 'done') {
-      skipIntro();
-    }
-  }, [prefersReducedMotion, introPhase, skipIntro]);
+  }, []);
 
   // Load interactive 3D robot across mobile, tablet, and desktop when WebGL is supported
   useEffect(() => {
     if (!supportsWebGL()) {
       setHasLoadFailed(true);
-      if (introPhaseRef.current !== 'done') skipIntro();
       return;
     }
 
     if (!shouldLoad3D) {
       setShouldLoad3D(true);
     }
-  }, [shouldLoad3D, skipIntro]);
-
-  const computeIntroTransform = useCallback(() => {
-    if (!stageRef.current) return null;
-    const rect = stageRef.current.getBoundingClientRect();
-    const vw = window.visualViewport?.width ?? window.innerWidth;
-    const vh = window.visualViewport?.height ?? window.innerHeight;
-    if (rect.width <= 0 || rect.height <= 0 || vw <= 0 || vh <= 0) return null;
-    const dx = vw / 2 - (rect.left + rect.width / 2);
-    const dy = vh / 2 - (rect.top + rect.height / 2) - 16;
-    const scaleByWidth = ((vw * 0.92) / rect.width) * 1.62;
-    const scaleByHeight = (vh * 0.78) / rect.height;
-    const targetScale = Math.max(1.24, Math.min(1.74, Math.min(scaleByWidth, scaleByHeight)));
-    return { dx, dy, targetScale };
-  }, []);
-
-  // Position Layer 2 at the center of the mobile viewport prior to first paint while waiting
-  useLayoutEffect(() => {
-    if (introPhase !== 'waiting') return;
-    const metrics = computeIntroTransform();
-    if (!metrics) return;
-    introX.set(metrics.dx);
-    introY.set(metrics.dy);
-    introScale.set(metrics.targetScale);
-  }, [introPhase, computeIntroTransform, introScale, introX, introY]);
-
-  // Slow-network safeguard while waiting for Spline to load for the intro
-  useEffect(() => {
-    if (introPhase !== 'waiting') return;
-    const waitCap = window.setTimeout(() => {
-      skipIntro();
-    }, 4500);
-    return () => window.clearTimeout(waitCap);
-  }, [introPhase, skipIntro]);
-
-  // Trigger the ~1.7s cinematic zoom-out once the Spline scene has loaded
-  useEffect(() => {
-    if (introPhase !== 'waiting' || !isRobotLoaded) return;
-    let cancelled = false;
-    let settleTimer = 0;
-
-    // Brief beat after iframe load so the WebGL scene paints its close-up frame cleanly
-    const holdTimer = window.setTimeout(() => {
-      if (cancelled) return;
-      const metrics = computeIntroTransform();
-      if (metrics) {
-        introX.set(metrics.dx);
-        introY.set(metrics.dy);
-        introScale.set(metrics.targetScale);
-      }
-
-      markIntroPlayed();
-      setIntroPhase('playing');
-
-      const transition = { duration: 1.55, ease: MOTION_EASE };
-      animate(introX, 0, transition);
-      animate(introY, 0, transition);
-      animate(introScale, 1, transition);
-
-      settleTimer = window.setTimeout(() => {
-        if (!cancelled) setIntroPhase('done');
-      }, 1680);
-    }, 160);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(holdTimer);
-      window.clearTimeout(settleTimer);
-    };
-  }, [introPhase, isRobotLoaded, computeIntroTransform, introScale, introX, introY, markIntroPlayed]);
-
-  // Allow users to skip the intro via scroll, Escape key, or wheel
-  useEffect(() => {
-    if (introPhase === 'done') return;
-
-    const handleSkipOnScroll = () => {
-      if (window.scrollY > 12) skipIntro();
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') skipIntro();
-    };
-
-    window.addEventListener('scroll', handleSkipOnScroll, { passive: true });
-    window.addEventListener('wheel', handleSkipOnScroll, { passive: true });
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('scroll', handleSkipOnScroll);
-      window.removeEventListener('wheel', handleSkipOnScroll);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [introPhase, skipIntro]);
+  }, [shouldLoad3D]);
 
   // Graceful timeout safeguard if Spline fails or stalls on mobile networks
   useEffect(() => {
     if (!shouldLoad3D || isRobotLoaded || hasLoadFailed) return;
     const timeout = window.setTimeout(() => {
       setHasLoadFailed(true);
-      if (introPhaseRef.current !== 'done') skipIntro();
     }, 25000);
     return () => window.clearTimeout(timeout);
-  }, [shouldLoad3D, isRobotLoaded, hasLoadFailed, recoveryAttempt, skipIntro]);
+  }, [shouldLoad3D, isRobotLoaded, hasLoadFailed, recoveryAttempt]);
 
   useEffect(() => {
     return () => {
@@ -426,32 +298,34 @@ export const Hero: React.FC = () => {
     };
   }, [isTouchOrbitActive]);
 
-  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (introPhase !== 'done' || prefersReducedMotion || !stageRef.current) {
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (prefersReducedMotion || useOrientationController || !heroRef.current) {
       return;
     }
-
-    // Mobile/tablet fallback touch tracking when sensors are unavailable or denied
-    if (useOrientationController) {
-      handleFallbackPointerMove(
-        e.clientX,
-        e.clientY,
-        stageRef.current.getBoundingClientRect()
-      );
-      return;
-    }
-
-    if (e.pointerType !== 'mouse') return;
-    const rect = stageRef.current.getBoundingClientRect();
-    const normX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-    const normY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-    pointerX.set(Math.max(-1, Math.min(1, normX)) * 5);
-    pointerY.set(Math.max(-1, Math.min(1, normY)) * 4);
+    handlePointerMove(
+      e.clientX,
+      e.clientY,
+      heroRef.current.getBoundingClientRect(),
+      e.pointerType
+    );
   };
 
-  const handleStagePointerLeave = () => {
-    pointerX.set(0);
-    pointerY.set(0);
+  const handleHeroPointerLeave = () => {
+    if (!useOrientationController) {
+      handlePointerLeave();
+    }
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !useOrientationController || !stageRef.current) {
+      return;
+    }
+    handlePointerMove(
+      e.clientX,
+      e.clientY,
+      stageRef.current.getBoundingClientRect(),
+      e.pointerType
+    );
   };
 
   const handleSplineLoad = useCallback((app: SplineApplication) => {
@@ -482,8 +356,7 @@ export const Hero: React.FC = () => {
       return;
     }
     setHasLoadFailed(true);
-    if (introPhaseRef.current !== 'done') skipIntro();
-  }, [recoveryAttempt, skipIntro]);
+  }, [recoveryAttempt]);
 
   const handleWebGLContextLost = useCallback(() => {
     if (contextLossTimerRef.current !== null) {
@@ -524,30 +397,21 @@ export const Hero: React.FC = () => {
     }
   };
 
-  const isIntroRunning = introPhase !== 'done';
-
   const itemMotion = (delay: number) => {
     if (prefersReducedMotion) return {};
-    if (introPhase === 'waiting') {
-      return {
-        initial: { opacity: 0, y: 12 },
-        animate: { opacity: 0, y: 12 },
-      };
-    }
     return {
       initial: { opacity: 0, y: 12 },
       animate: { opacity: 1, y: 0 },
       transition: {
-        duration: 0.48,
-        delay: introPhase === 'playing' ? 0.65 + delay : delay,
+        duration: 0.45,
+        delay,
         ease: MOTION_EASE,
       },
     };
   };
 
   const TextBlock = prefersReducedMotion ? 'div' : motion.div;
-  const allowIframePointer =
-    introPhase === 'done' && isRobotLoaded && (!isTouchDevice || isTouchOrbitActive);
+  const allowIframePointer = isRobotLoaded && (!isTouchDevice || isTouchOrbitActive);
 
   const skillCards = [
     {
@@ -560,10 +424,8 @@ export const Hero: React.FC = () => {
       floatClass: 'hero-float-a',
       positionClass: 'left-1 top-1 sm:left-1 sm:top-3 lg:-left-6 lg:top-8',
       scrollY: cardBackendY,
-      px: smoothPointerX,
-      py: smoothPointerY,
-      mPx: cardMobileBackendX,
-      mPy: cardMobileBackendY,
+      px: cardBackendX,
+      py: cardBackendParallaxY,
     },
     {
       id: 'frontend',
@@ -575,10 +437,8 @@ export const Hero: React.FC = () => {
       floatClass: 'hero-float-b',
       positionClass: 'right-1 top-[14%] sm:right-1 sm:top-[18%] lg:-right-5 lg:top-[35%]',
       scrollY: cardFrontendY,
-      px: pointerXInvert,
-      py: pointerYInvert,
-      mPx: cardMobileFrontendX,
-      mPy: cardMobileFrontendY,
+      px: cardFrontendX,
+      py: cardFrontendParallaxY,
     },
     {
       id: 'database',
@@ -591,10 +451,8 @@ export const Hero: React.FC = () => {
       positionClass:
         'right-2 bottom-2.5 sm:right-3 sm:bottom-3.5 lg:left-[-1.25rem] lg:right-auto lg:bottom-16',
       scrollY: cardDatabaseY,
-      px: smoothPointerX,
-      py: pointerYInvert,
-      mPx: cardMobileDatabaseX,
-      mPy: cardMobileDatabaseY,
+      px: cardDatabaseX,
+      py: cardDatabaseParallaxY,
     },
   ];
 
@@ -603,59 +461,49 @@ export const Hero: React.FC = () => {
       ref={heroRef}
       id="hero"
       aria-label="Introduction"
+      onPointerMove={handleHeroPointerMove}
+      onPointerLeave={handleHeroPointerLeave}
       className="relative overflow-x-clip border-b border-line pb-12 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] sm:pb-20 sm:pt-28 lg:pb-28 lg:pt-36"
     >
-      {/* Full-Screen Mobile Intro Studio Backdrop Veil (tappable to skip) */}
-      {isIntroRunning && (
+
+      {/* Overscanned background container prevents exposed edges during multi-layer parallax */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20 overflow-hidden"
+      >
+        {/* Background grid pattern (5-8px depth layer) */}
         <motion.div
-          aria-hidden="true"
-          onClick={skipIntro}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: introPhase === 'playing' ? 0 : 1 }}
-          transition={{ duration: 1.15, delay: 0.2, ease: MOTION_EASE }}
-          className="fixed inset-0 z-[52] touch-pan-y bg-canvas lg:hidden"
+          style={prefersReducedMotion ? undefined : { x: gridBgX, y: gridBgY }}
+          className="blueprint-grid absolute -inset-5 [mask-image:radial-gradient(ellipse_80%_75%_at_50%_30%,#000_45%,transparent_100%)]"
+        />
+        {/* Distant grain texture (3-5px depth layer) */}
+        <motion.div
+          style={prefersReducedMotion ? undefined : { x: distantBgX, y: distantBgY }}
+          className="grain-overlay absolute -inset-4 opacity-[0.03] dark:opacity-[0.04]"
+        />
+        {/* Ambient gradient & lighting (6-10px depth layer + scroll parallax) */}
+        <motion.div
+          style={prefersReducedMotion ? undefined : { y: decorParallaxY }}
+          className="absolute inset-x-0 top-0 h-[540px] opacity-70 dark:opacity-50"
         >
-          {/* Light mode full-screen studio radial */}
-          <div
-            className="absolute inset-0 opacity-100 dark:opacity-0"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 46%, rgba(15, 118, 110, 0.14), rgba(247, 248, 250, 0.96) 62%)',
-            }}
-          />
-          {/* Dark mode calibrated studio spotlight so multiply-blended close-up robot stays luminous */}
-          <div
-            className="absolute inset-0 opacity-0 dark:opacity-100"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 46%, rgba(226, 232, 240, 0.42), rgba(45, 212, 191, 0.22) 32%, rgba(11, 15, 23, 0.98) 70%)',
-            }}
+          <motion.div
+            style={
+              prefersReducedMotion
+                ? {
+                    background:
+                      'radial-gradient(ellipse 68% 54% at 68% 22%, rgb(var(--accent-primary) / 0.14), transparent 68%), radial-gradient(ellipse 46% 42% at 20% 18%, rgb(var(--domain-sky) / 0.09), transparent 65%)',
+                  }
+                : {
+                    x: ambientBgX,
+                    y: ambientBgY,
+                    background:
+                      'radial-gradient(ellipse 68% 54% at 68% 22%, rgb(var(--accent-primary) / 0.14), transparent 68%), radial-gradient(ellipse 46% 42% at 20% 18%, rgb(var(--domain-sky) / 0.09), transparent 65%)',
+                  }
+            }
+            className="absolute -inset-5"
           />
         </motion.div>
-      )}
-
-      {/* Blueprint grid + grain + theme-aware ambient lighting */}
-      <div
-        aria-hidden="true"
-        className="blueprint-grid pointer-events-none absolute inset-0 -z-20 [mask-image:radial-gradient(ellipse_80%_75%_at_50%_30%,#000_45%,transparent_100%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="grain-overlay pointer-events-none absolute inset-0 -z-20 opacity-[0.03] dark:opacity-[0.04]"
-      />
-      <motion.div
-        aria-hidden="true"
-        style={prefersReducedMotion ? undefined : { y: decorParallaxY }}
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] opacity-70 dark:opacity-50"
-      >
-        <div
-          className="h-full w-full"
-          style={{
-            background:
-              'radial-gradient(ellipse 68% 54% at 68% 22%, rgb(var(--accent-primary) / 0.14), transparent 68%), radial-gradient(ellipse 46% 42% at 20% 18%, rgb(var(--domain-sky) / 0.09), transparent 65%)',
-          }}
-        />
-      </motion.div>
+      </div>
 
       <div className="section-container">
         <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-10">
@@ -788,19 +636,15 @@ export const Hero: React.FC = () => {
             <div
               ref={stageRef}
               onPointerMove={handleStagePointerMove}
-              onPointerLeave={handleStagePointerLeave}
-              className={`relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none ${
-                isIntroRunning ? 'z-[55] lg:z-auto' : ''
-              }`}
+              className="relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none"
             >
               {shouldLoad3D && !hasLoadFailed ? (
                 <div className="relative h-full w-full">
-                  {/* Subtle Dark Mode Ambient Aura behind upper breakout silhouette */}
-                  <div
+                  {/* Subtle Dark Mode Ambient Aura behind upper breakout silhouette (ambient depth) */}
+                  <motion.div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute -inset-x-4 -top-10 bottom-2 z-0 transition-opacity duration-700 sm:-inset-x-6 sm:-top-10 ${
-                      introPhase === 'waiting' ? 'opacity-0' : 'opacity-100'
-                    }`}
+                    style={prefersReducedMotion ? undefined : { x: stageGlowX, y: stageGlowY }}
+                    className="pointer-events-none absolute -inset-x-4 -top-10 bottom-2 z-0 sm:-inset-x-6 sm:-top-10"
                   >
                     <div
                       className="h-full w-full opacity-0 transition-opacity duration-300 dark:opacity-100"
@@ -809,33 +653,38 @@ export const Hero: React.FC = () => {
                           'radial-gradient(ellipse 68% 64% at 50% 38%, rgba(45, 212, 191, 0.22), rgba(148, 163, 184, 0.16) 44%, transparent 76%)',
                       }}
                     />
-                  </div>
+                  </motion.div>
 
-                  {/* Layer 1 (Back): Recessed Studio Frame with depth-based parallax inner backdrop */}
+                  {/* Layer 1 (Back): Recessed Studio Frame with 1-2deg 3D container tilt & multi-depth backdrop */}
                   <motion.div
                     aria-hidden="true"
-                    initial={introPhase === 'waiting' ? { opacity: 0 } : false}
-                    animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
-                    transition={{
-                      duration: 0.65,
-                      delay: introPhase === 'playing' ? 0.9 : 0,
-                      ease: MOTION_EASE,
-                    }}
+                    style={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            rotateX: stageRotateX,
+                            rotateY: stageRotateY,
+                            transformPerspective: 1000,
+                          }
+                    }
                     className={`absolute inset-x-3 bottom-0 top-10 z-10 overflow-hidden rounded-2xl border bg-gradient-to-b from-slate-100/95 to-slate-200/75 shadow-card transition-colors duration-300 dark:from-slate-800/90 dark:via-slate-800/95 dark:to-slate-900 sm:inset-x-4 sm:top-12 sm:rounded-3xl lg:inset-x-6 lg:top-14 ${
                       isTouchOrbitActive
                         ? 'border-accent/60 ring-1 ring-accent/25'
                         : 'border-line-strong/80'
                     }`}
                   >
+                    {/* Pattern layer (5-8px) */}
                     <motion.div
-                      style={
-                        prefersReducedMotion || !useOrientationController
-                          ? undefined
-                          : { x: stageBgParallaxX, y: stageBgParallaxY }
-                      }
-                      className="pointer-events-none absolute -inset-4"
+                      style={prefersReducedMotion ? undefined : { x: stagePatternX, y: stagePatternY }}
+                      className="pointer-events-none absolute -inset-5"
                     >
                       <div className="dot-matrix absolute inset-0 opacity-25 dark:opacity-20" />
+                    </motion.div>
+                    {/* Lighting layer (6-10px) */}
+                    <motion.div
+                      style={prefersReducedMotion ? undefined : { x: stageGlowX, y: stageGlowY }}
+                      className="pointer-events-none absolute -inset-5"
+                    >
                       {/* Light mode studio glow */}
                       <div
                         className="absolute inset-0 opacity-85 transition-opacity duration-300 dark:opacity-0"
@@ -853,25 +702,31 @@ export const Hero: React.FC = () => {
                         }}
                       />
                     </motion.div>
+
+                    {/* Seamless studio silhouette placeholder until the first 3D frame renders */}
+                    <div
+                      className={`pointer-events-none absolute inset-0 flex items-end justify-center transition-opacity duration-300 ${
+                        isRobotLoaded ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      <svg
+                        viewBox="0 0 220 240"
+                        className="h-[88%] w-auto translate-y-2 text-slate-400/35 dark:text-slate-300/20"
+                        fill="currentColor"
+                      >
+                        <rect x="64" y="34" width="92" height="68" rx="28" />
+                        <rect x="78" y="52" width="64" height="30" rx="14" className="opacity-45" />
+                        <rect x="96" y="102" width="28" height="14" rx="6" />
+                        <path d="M52 146c0-20 16-34 36-34h44c20 0 36 14 36 34v78H52v-78z" />
+                      </svg>
+                    </div>
                   </motion.div>
 
-                  {/* Loading Preview inside the frame when intro is done/skipped before scene settles */}
-                  {!isRobotLoaded && introPhase === 'done' && (
-                    <div className="absolute inset-x-3 bottom-0 top-10 z-20 sm:inset-x-4 sm:top-12 lg:inset-x-6 lg:top-14">
-                      <HeroStaticFallback isLoading />
-                    </div>
-                  )}
-
-                  {/* Layer 2 (Foreground Breakout): GPU-composited transform transition + static bottom-only clip */}
-                  <motion.div
-                    style={
-                      isIntroRunning && !prefersReducedMotion
-                        ? { x: introX, y: introY, scale: introScale }
-                        : undefined
-                    }
+                  {/* Layer 2 (Foreground Breakout): 3D Spline Canvas */}
+                  <div
                     className={`pointer-events-none absolute -inset-x-2 -top-8 bottom-0 z-20 origin-center mix-blend-multiply [clip-path:inset(-160px_-80px_0px_-80px)] sm:-inset-x-4 sm:-top-10 lg:-inset-x-10 lg:-top-12 lg:overflow-hidden lg:rounded-b-3xl lg:[clip-path:none] ${
-                      isIntroRunning ? 'will-change-transform' : ''
-                    } ${isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''}`}
+                      isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''
+                    }`}
                   >
                     <SplineRobotCanvas
                       sceneUrl={SPLINE_SCENE_PATH}
@@ -884,14 +739,14 @@ export const Hero: React.FC = () => {
                       onContextLost={handleWebGLContextLost}
                       onContextRestored={handleWebGLContextRestored}
                       diagnosticsRef={canvasDiagnosticsRef}
-                      className={`block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-500 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
+                      className={`block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
                         isRobotLoaded ? 'opacity-100' : 'opacity-0'
                       } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
                     />
-                  </motion.div>
+                  </div>
 
                   {/* Touch-safe tap-to-interact layer on mobile/tablet: vertical swipes scroll natively, tap activates direct 3D touch */}
-                  {introPhase === 'done' && isTouchDevice && isRobotLoaded && !isTouchOrbitActive && (
+                  {isTouchDevice && isRobotLoaded && !isTouchOrbitActive && (
                     <div
                       aria-hidden="true"
                       onPointerDown={handleTouchGuardDown}
@@ -900,38 +755,32 @@ export const Hero: React.FC = () => {
                     />
                   )}
 
-                  {/* Layer 3 (Front Lip): Clean crisp border on mobile/tablet without bottom blur; preserves desktop lip */}
+                  {/* Layer 3 (Front Lip): Matches 3D container tilt while robot emerges in front */}
                   <motion.div
                     aria-hidden="true"
-                    initial={introPhase === 'waiting' ? { opacity: 0 } : false}
-                    animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
-                    transition={{
-                      duration: 0.6,
-                      delay: introPhase === 'playing' ? 0.95 : 0,
-                      ease: MOTION_EASE,
-                    }}
+                    style={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            rotateX: stageRotateX,
+                            rotateY: stageRotateY,
+                            transformPerspective: 1000,
+                          }
+                    }
                     className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-5 rounded-b-2xl border-x border-b border-line-strong/85 bg-transparent sm:inset-x-4 sm:h-6 sm:rounded-b-3xl lg:inset-x-6 lg:h-7 lg:bg-gradient-to-t lg:from-slate-200/95 lg:via-slate-100/45 lg:to-transparent lg:dark:from-slate-900 lg:dark:via-slate-900/75 lg:dark:to-transparent"
                   />
 
                   {/* Asymmetric Floating Skill Cards positioned around the robot perimeter */}
                   {skillCards.map((card, index) => {
                     const CardIcon = card.Icon;
-                    const cardOpacity = introPhase === 'waiting' ? 0 : 1;
-                    const cardScale = introPhase === 'waiting' ? 0.92 : 1;
-                    const cardDelay =
-                      introPhase === 'playing' ? 1.15 + index * 0.09 : 0.25 + index * 0.08;
 
                     return (
                       <motion.div
                         key={card.id}
                         aria-hidden="true"
-                        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92 }}
-                        animate={
-                          prefersReducedMotion
-                            ? undefined
-                            : { opacity: cardOpacity, scale: cardScale }
-                        }
-                        transition={{ duration: 0.45, delay: cardDelay, ease: MOTION_EASE }}
+                        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94 }}
+                        animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.4, delay: 0.15 + index * 0.06, ease: MOTION_EASE }}
                         style={prefersReducedMotion ? undefined : { y: card.scrollY }}
                         className={`absolute z-30 ${card.positionClass} ${
                           isTouchDevice ? 'pointer-events-none' : 'pointer-events-auto'
@@ -941,9 +790,7 @@ export const Hero: React.FC = () => {
                           style={
                             prefersReducedMotion
                               ? undefined
-                              : useOrientationController
-                                ? { x: card.mPx, y: card.mPy }
-                                : { x: card.px, y: card.py }
+                              : { x: card.px, y: card.py }
                           }
                         >
                           <div
@@ -973,18 +820,8 @@ export const Hero: React.FC = () => {
 
                   {/* Scroll-safe Touch Interaction & iOS Motion Permission Controls positioned bottom-left */}
                   {isTouchDevice && isRobotLoaded ? (
-                    <motion.div
-                      initial={introPhase === 'waiting' ? { opacity: 0 } : false}
-                      animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
-                      transition={{
-                        duration: 0.4,
-                        delay: introPhase === 'playing' ? 1.35 : 0,
-                        ease: MOTION_EASE,
-                      }}
-                      className="absolute bottom-2.5 left-4 z-30 flex flex-col items-start gap-1.5 sm:bottom-3.5 sm:left-6"
-                    >
-                      {(motionStatus === 'needs-permission' ||
-                        permissionStatus === 'needs-permission') && (
+                    <div className="absolute bottom-2.5 left-4 z-30 flex flex-col items-start gap-1.5 sm:bottom-3.5 sm:left-6">
+                      {requiresPermission && permissionStatus === 'needs-permission' && (
                         <button
                           type="button"
                           onClick={() => void requestMotionPermission()}
@@ -1016,12 +853,12 @@ export const Hero: React.FC = () => {
                           </>
                         )}
                       </button>
-                    </motion.div>
-                  ) : (
+                    </div>
+                  ) : isRobotLoaded ? (
                     <span className="pointer-events-none absolute bottom-2.5 right-5 z-30 rounded-full border border-line-strong/80 bg-surface-elevated/90 px-3 py-1 font-mono text-[11px] font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:bottom-3.5 sm:right-7 lg:right-10">
                       Interactive 3D
                     </span>
-                  )}
+                  ) : null}
                 </div>
               ) : (
                 <HeroStaticFallback />
@@ -1034,7 +871,7 @@ export const Hero: React.FC = () => {
       {debugEnabled && (
         <Suspense fallback={null}>
           <RobotDebugPanel
-            introPhase={introPhase}
+            introPhase="direct"
             shouldLoad3D={shouldLoad3D}
             isRobotLoaded={isRobotLoaded}
             hasLoadFailed={hasLoadFailed}
