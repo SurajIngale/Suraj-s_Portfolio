@@ -183,6 +183,13 @@ const mapSensorDeltaToScreenTilt = (
   }
 };
 
+const isIOSLikeDevice = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1;
+};
+
 const requiresExplicitPermission = (): boolean => {
   if (typeof window === 'undefined' || typeof DeviceOrientationEvent === 'undefined') {
     return false;
@@ -692,6 +699,41 @@ export const useDeviceOrientationRobot = ({
     }
 
     if (requiresExplicitPermission()) {
+      if (!isIOSLikeDevice()) {
+        // Non-iOS browsers that expose requestPermission (e.g., newer Chromium builds)
+        // may resolve 'granted' without a gesture. Probe silently so Enable Motion
+        // only appears if a user gesture is actually required.
+        let cancelled = false;
+        const ctor = DeviceOrientationEvent as unknown as DeviceOrientationEventConstructorWithPermission;
+        Promise.resolve()
+          .then(() => ctor.requestPermission?.())
+          .then((perm) => {
+            if (cancelled) return;
+            if (perm === 'granted') {
+              updatePermission('granted');
+              updateStatus('calibrating');
+              updateInteractionMode('idle');
+              attachSensorListener();
+              scheduleFallbackCheck(1800);
+            } else {
+              updatePermission('needs-permission');
+              updateStatus('needs-permission');
+              updateInteractionMode('idle');
+            }
+          })
+          .catch(() => {
+            if (!cancelled) {
+              updatePermission('needs-permission');
+              updateStatus('needs-permission');
+              updateInteractionMode('idle');
+            }
+          });
+        return () => {
+          cancelled = true;
+          detachSensorListener();
+        };
+      }
+
       // iOS 13+ requires requestPermission() inside a direct user tap.
       // Attach a passive listener without prompting: if permission was already granted
       // in this session, events start immediately and auto-hide Enable Motion;

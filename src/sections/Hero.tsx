@@ -148,9 +148,9 @@ export const Hero: React.FC = () => {
   const glassFrameY = useTransform(motionY, (v) => -v * 8.5 * depthScale);
   const stageRotateY = useTransform(motionX, (v) => v * 1.8 * depthScale);
   const stageRotateX = useTransform(motionY, (v) => -v * 1.4 * depthScale);
-  // 4) 3D robot / preview foreground separation
-  const robotLayerX = useTransform(motionX, (v) => v * 4.5 * depthScale);
-  const robotLayerY = useTransform(motionY, (v) => v * 3.5 * depthScale);
+  // 4) 3D robot / preview foreground separation (bounded vertically so base never lifts above bottom clip)
+  const robotLayerX = useTransform(motionX, (v) => v * 14 * depthScale);
+  const robotLayerY = useTransform(motionY, (v) => v * 7 * depthScale);
   // 5) Floating engineering cards (noticeable: 14-20px)
   const cardBackendX = useTransform(motionX, (v) => v * 16 * depthScale);
   const cardBackendParallaxY = useTransform(motionY, (v) => v * 13 * depthScale);
@@ -167,7 +167,7 @@ export const Hero: React.FC = () => {
   const foregroundSheenY = useTransform(motionY, (v) => v * 8 * depthScale);
 
   useEffect(() => {
-    const touchMq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const touchMq = window.matchMedia('(hover: none) and (pointer: coarse)');
     const tabletMq = window.matchMedia('(min-width: 640px)');
     const desktopMq = window.matchMedia('(min-width: 1024px)');
     const update = () => {
@@ -414,8 +414,9 @@ export const Hero: React.FC = () => {
       iconBg: 'bg-domain-indigo/12 text-domain-indigo border-domain-indigo/25',
       hoverBorder: 'hover:border-domain-indigo/55',
       floatClass: 'hero-float-c',
-      positionClass:
-        'right-2 bottom-2.5 sm:right-3 sm:bottom-3.5 lg:left-[-1.25rem] lg:right-auto lg:bottom-16',
+      positionClass: isTouchDevice
+        ? 'right-2 bottom-2.5 sm:right-3 sm:bottom-3.5 lg:left-[-1.25rem] lg:right-auto lg:bottom-24'
+        : 'right-2 bottom-2.5 sm:right-3 sm:bottom-3.5 lg:left-[-1.25rem] lg:right-auto lg:bottom-16',
       scrollY: cardDatabaseY,
       px: cardDatabaseX,
       py: cardDatabaseParallaxY,
@@ -678,6 +679,20 @@ export const Hero: React.FC = () => {
                       />
                     </motion.div>
 
+                    {/* Soft ambient depth shadow behind the robot torso for 3D box recess */}
+                    <motion.div
+                      style={prefersReducedMotion ? undefined : { x: robotLayerX, y: robotLayerY }}
+                      className="pointer-events-none absolute inset-0"
+                    >
+                      <div
+                        className="absolute inset-0 opacity-75 dark:opacity-55"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 46% 52% at 50% 62%, rgba(15, 23, 42, 0.14), transparent 72%)',
+                        }}
+                      />
+                    </motion.div>
+
                     {/* Dynamic foreground specular highlight & shadow vignette */}
                     <motion.div
                       style={
@@ -698,43 +713,66 @@ export const Hero: React.FC = () => {
                   </motion.div>
                 </motion.div>
 
-                {/* Layer 2 (Foreground Breakout): Transparent WebP Robot Preview -> Crossfades to 3D Canvas */}
+                {/* Layer 2 (Foreground Breakout): Bottom-clipped strictly to the glass box's curved rim
+                    so the lower body stays concealed with zero gap while head & hands break out freely */}
                 <motion.div
-                  style={prefersReducedMotion ? undefined : { x: robotLayerX, y: robotLayerY }}
-                  className={`pointer-events-none absolute -inset-x-2 -top-8 bottom-0 z-20 origin-center [clip-path:inset(-160px_-80px_0px_-80px)] sm:-inset-x-4 sm:-top-10 lg:-inset-x-10 lg:-top-12 lg:overflow-hidden lg:rounded-b-3xl lg:[clip-path:none] ${
-                    isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''
-                  }`}
+                  style={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          x: glassFrameX,
+                          y: glassFrameY,
+                          rotateX: stageRotateX,
+                          rotateY: stageRotateY,
+                          transformPerspective: 1000,
+                        }
+                  }
+                  className="pointer-events-none absolute inset-x-3 bottom-0 top-10 z-20 sm:inset-x-4 sm:top-12 lg:inset-x-6 lg:top-14"
                 >
-                  {/* Instant transparent preview matching exact 3D pose; retained as fallback if WebGL fails */}
-                  <img
-                    src={ROBOT_PREVIEW_PATH}
-                    alt="Interactive 3D Robot"
-                    width={750}
-                    height={690}
-                    fetchPriority="high"
-                    decoding="async"
-                    className={`pointer-events-none absolute inset-0 h-full w-full origin-center object-contain scale-[1.32] translate-y-7 transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
-                      shouldLoad3D && !hasLoadFailed && isRobotLoaded ? 'opacity-0' : 'opacity-100'
-                    }`}
-                  />
+                  <motion.div
+                    style={prefersReducedMotion ? undefined : { y: stageScrollY }}
+                    className="relative h-full w-full [clip-path:inset(-220px_-140px_0px_-140px_round_0px_0px_1rem_1rem)] sm:[clip-path:inset(-240px_-160px_0px_-160px_round_0px_0px_1.5rem_1.5rem)]"
+                  >
+                    <motion.div
+                      style={prefersReducedMotion ? undefined : { x: robotLayerX, y: robotLayerY }}
+                      className={`absolute -inset-x-5 -bottom-6 -top-[72px] origin-center sm:-inset-x-8 sm:-bottom-7 sm:-top-[88px] lg:-inset-x-16 lg:-bottom-8 lg:-top-[104px] ${
+                        isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''
+                      }`}
+                    >
+                      {/* Instant transparent preview matching exact 3D pose; retained as fallback if WebGL fails */}
+                      <img
+                        src={ROBOT_PREVIEW_PATH}
+                        alt="Interactive 3D Robot"
+                        width={750}
+                        height={690}
+                        fetchPriority="high"
+                        decoding="async"
+                        className={`pointer-events-none absolute inset-0 h-full w-full origin-center object-contain scale-[1.32] translate-y-[4%] transition-opacity duration-200 sm:scale-[1.3] sm:translate-y-[4%] lg:scale-[1.28] lg:translate-y-[4%] ${
+                          shouldLoad3D && !hasLoadFailed && isRobotLoaded
+                            ? 'opacity-0 delay-200'
+                            : 'opacity-100'
+                        }`}
+                      />
 
-                  {shouldLoad3D && !hasLoadFailed && (
-                    <SplineRobotCanvas
-                      sceneUrl={SPLINE_SCENE_PATH}
-                      recoveryKey={recoveryAttempt}
-                      interactive={allowIframePointer}
-                      onLoad={handleSplineLoad}
-                      onError={handleSplineError}
-                      onLoadStatusChange={setSceneLoadStatus}
-                      onRenderStatusChange={setSceneRenderStatus}
-                      onContextLost={handleWebGLContextLost}
-                      onContextRestored={handleWebGLContextRestored}
-                      diagnosticsRef={canvasDiagnosticsRef}
-                      className={`relative block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
-                        isRobotLoaded ? 'opacity-100' : 'opacity-0'
-                      } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
-                    />
-                  )}
+                      {shouldLoad3D && !hasLoadFailed && (
+                        <SplineRobotCanvas
+                          sceneUrl={SPLINE_SCENE_PATH}
+                          recoveryKey={recoveryAttempt}
+                          interactive={allowIframePointer}
+                          onLoad={handleSplineLoad}
+                          onError={handleSplineError}
+                          onLoadStatusChange={setSceneLoadStatus}
+                          onRenderStatusChange={setSceneRenderStatus}
+                          onContextLost={handleWebGLContextLost}
+                          onContextRestored={handleWebGLContextRestored}
+                          diagnosticsRef={canvasDiagnosticsRef}
+                          className={`relative block h-full w-full origin-center outline-none scale-[1.32] translate-y-[4%] transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-[4%] lg:scale-[1.28] lg:translate-y-[4%] ${
+                            isRobotLoaded ? 'opacity-100' : 'opacity-0'
+                          } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
+                        />
+                      )}
+                    </motion.div>
+                  </motion.div>
                 </motion.div>
 
                 {/* Touch-safe tap-to-interact layer on mobile/tablet: vertical swipes scroll natively, tap activates direct 3D touch */}
@@ -751,7 +789,7 @@ export const Hero: React.FC = () => {
                     />
                   )}
 
-                {/* Layer 3 (Front Lip): Locked to glass container while robot emerges in front */}
+                {/* Layer 3 (Front Lip & Grounded Contact Shadow): Conceals lower robot edge cleanly */}
                 <motion.div
                   aria-hidden="true"
                   style={
@@ -765,12 +803,33 @@ export const Hero: React.FC = () => {
                           transformPerspective: 1000,
                         }
                   }
-                  className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-5 sm:inset-x-4 sm:h-6 lg:inset-x-6 lg:h-7"
+                  className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-7 sm:inset-x-4 sm:h-8 lg:inset-x-6 lg:h-9"
                 >
                   <motion.div
                     style={prefersReducedMotion ? undefined : { y: stageScrollY }}
-                    className="h-full w-full rounded-b-2xl border-x border-b border-line-strong/85 bg-transparent sm:rounded-b-3xl lg:bg-gradient-to-t lg:from-slate-200/95 lg:via-slate-100/45 lg:to-transparent lg:dark:from-slate-900 lg:dark:via-slate-900/75 lg:dark:to-transparent"
-                  />
+                    className="relative h-full w-full overflow-hidden rounded-b-2xl border-x border-b border-line-strong/90 sm:rounded-b-3xl"
+                  >
+                    {/* Subtle contact shadow grounding the robot base at the box lip */}
+                    <motion.div
+                      style={prefersReducedMotion ? undefined : { x: robotLayerX }}
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-full opacity-80 dark:opacity-95"
+                    >
+                      <div
+                        className="h-full w-full dark:hidden"
+                        style={{
+                          background:
+                            'linear-gradient(to top, rgba(226, 232, 240, 0.92) 0%, rgba(241, 245, 249, 0.45) 48%, transparent 100%), radial-gradient(ellipse 44% 85% at 50% 100%, rgba(15, 23, 42, 0.22), transparent 72%)',
+                        }}
+                      />
+                      <div
+                        className="hidden h-full w-full dark:block"
+                        style={{
+                          background:
+                            'linear-gradient(to top, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.55) 50%, transparent 100%), radial-gradient(ellipse 46% 90% at 50% 100%, rgba(2, 6, 23, 0.65), transparent 74%)',
+                        }}
+                      />
+                    </motion.div>
+                  </motion.div>
                 </motion.div>
 
                 {/* Floating Engineering Cards (14-20px independent depth parallax + scroll parallax) */}
