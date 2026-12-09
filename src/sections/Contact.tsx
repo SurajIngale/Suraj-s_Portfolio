@@ -93,8 +93,8 @@ export const Contact: React.FC = () => {
 
               <SectionHeader
                 eyebrow="Get in Touch"
-                title="Let's Build Something Meaningful."
-                description="I'm open to exciting software development opportunities, challenging engineering problems, meaningful collaborations, and professional connections."
+                title="Let's Build Reliable Software."
+                description="Open to Full Stack Software Engineer and Backend Engineer opportunities, challenging technical problems, and thoughtful engineering collaborations."
               />
 
               {/* Target Roles */}

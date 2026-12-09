@@ -1,6 +1,6 @@
-# Suraj Ingale — Developer Portfolio
+# Suraj Ingale — Full Stack Software Engineer Portfolio
 
-Personal developer portfolio for **Suraj Ingale**, Full Stack Software Developer based in Pune, Maharashtra, India.
+Personal engineering portfolio for **Suraj Ingale**, Full Stack Software Engineer based in Pune, Maharashtra, India.
 
 Built with React, TypeScript, Vite, Tailwind CSS, Framer Motion, Three.js / React Three Fiber, and an interactive Spline 3D hero scene.
 

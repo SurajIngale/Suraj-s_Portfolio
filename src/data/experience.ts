@@ -9,13 +9,11 @@ export const EXPERIENCES: ExperienceItem[] = [
     period: 'May 2025 – Present',
     current: true,
     responsibilities: [
-      'Developed and maintained production-grade full-stack web applications.',
-      'Designed responsive user interfaces and robust backend services.',
-      'Developed secure REST APIs and financial business logic for loan management.',
-      'Collaborated with cross-functional teams to deliver frontend-backend integrations.',
-      'Improved application performance through database optimization, caching, and efficient backend processing.',
-      'Resolved production issues and implemented maintainable software solutions.',
-      'Contributed to financial systems, enterprise platforms, and secure authentication workflows.',
+      'Engineered and maintained production full-stack applications across React/TypeScript interfaces and Node.js and Golang backend services.',
+      'Designed secure RESTful APIs and financial business logic for loan management, EMI schedules, interest computation, and transaction validations.',
+      'Implemented JWT/OTP authentication, session lifecycle controls, and role-based access control (RBAC) across multi-tenant workflows.',
+      'Improved runtime efficiency through PostgreSQL query optimization, relational data modeling, and Redis caching strategies.',
+      'Investigated production defects, resolved data-consistency edge cases, and collaborated with cross-functional teams on reliable releases.',
     ],
   },
   {
@@ -26,9 +24,8 @@ export const EXPERIENCES: ExperienceItem[] = [
     period: 'April 2025 – May 2025',
     current: false,
     responsibilities: [
-      'Developed and maintained full-stack features using React, Node.js, and REST APIs.',
-      'Integrated frontend components with backend services.',
-      'Fixed application bugs and contributed to performance improvements.',
+      'Developed and maintained full-stack application features using React.js, Node.js, and RESTful APIs.',
+      'Integrated frontend views with backend endpoints, resolved application bugs, and improved feature reliability.',
     ],
   },
   {
@@ -39,11 +36,8 @@ export const EXPERIENCES: ExperienceItem[] = [
     period: 'February 2024 – August 2024',
     current: false,
     responsibilities: [
-      'Built full-stack web applications, including e-commerce and appointment management systems.',
-      'Worked with React, Node.js, Express.js, and MongoDB.',
-      'Implemented authentication and REST API integrations.',
-      'Developed responsive user interfaces in collaboration with the development team.',
+      'Built full-stack e-commerce and appointment management web applications using React.js, Node.js, Express.js, and MongoDB.',
+      'Implemented authentication workflows, REST API integrations, and responsive UI components with the engineering team.',
     ],
   },
 ];
-

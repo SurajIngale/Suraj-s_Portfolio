@@ -11,12 +11,12 @@ const TOPIC_TRACKS = [
     topics: EXPLORING_TOPICS.slice(0, 2),
   },
   {
-    label: 'Distributed Backend',
-    topics: EXPLORING_TOPICS.slice(2, 7),
+    label: 'Distributed Backend & Architecture',
+    topics: EXPLORING_TOPICS.slice(2, 6),
   },
   {
-    label: 'Infrastructure & AI',
-    topics: EXPLORING_TOPICS.slice(7),
+    label: 'Infrastructure & AI Systems',
+    topics: EXPLORING_TOPICS.slice(6),
   },
 ];
 
@@ -27,7 +27,7 @@ export const CurrentlyExploring: React.FC = () => {
         <SectionHeader
           eyebrow="Currently Exploring"
           title="Always in Development"
-          description="Active learning and technical exploration areas I am currently deepening alongside my day-to-day full-stack work."
+          description="Architecture investigation and active learning tracks I am deepening alongside production full-stack software engineering."
         />
 
         <Reveal>
@@ -35,11 +35,11 @@ export const CurrentlyExploring: React.FC = () => {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-3.5 sm:mb-6 sm:gap-3 sm:pb-4">
               <div className="flex items-center gap-2 text-xs font-medium text-ink-secondary sm:gap-2.5 sm:text-sm">
                 <Compass className="h-4 w-4 shrink-0 text-domain-amber" aria-hidden="true" />
-                <span>Active learning focus & architecture exploration</span>
+                <span>Architecture investigation & active engineering study</span>
               </div>
               <span className="inline-flex items-center gap-2 rounded-full border border-domain-amber/30 bg-domain-amber/10 px-2.5 py-1 font-mono text-[10px] font-medium text-domain-amber sm:px-3 sm:text-[11px]">
                 <span className="h-1.5 w-1.5 rounded-full bg-domain-amber" aria-hidden="true" />
-                In Progress · Non-Production Track
+                Active Learning · Non-Production Track
               </span>
             </div>
 

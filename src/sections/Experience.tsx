@@ -29,7 +29,7 @@ export const Experience: React.FC = () => {
         <SectionHeader
           eyebrow="Professional Experience"
           title="Career Timeline"
-          description="Nearly 2 years of experience across full-stack web development, backend engineering, and production software delivery."
+          description="Nearly 2 years of experience across full-stack software engineering, backend service development, database modeling, and production application delivery."
         />
 
         <div ref={timelineRef} className="relative pl-5 sm:pl-11">

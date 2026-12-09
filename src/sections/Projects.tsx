@@ -71,7 +71,7 @@ export const Projects: React.FC = () => {
           <SectionHeader
             eyebrow="Featured Projects"
             title="Production Systems & Engineering Work"
-            description="Enterprise platforms, backend services, and personal engineering projects spanning financial systems, multi-tenant operations, and real-time AI."
+            description="Enterprise platforms, Golang backend services, and personal AI software covering financial computation, access security, multi-tenant workflows, and interactive experiences."
           />
 
           {/* Touch-friendly Category Filters — 2x2 on narrow mobile, inline pill bar from sm+ */}
@@ -231,7 +231,7 @@ export const Projects: React.FC = () => {
           <div className={featuredProjects.length > 0 ? 'mt-10 sm:mt-12' : ''}>
             {featuredProjects.length > 0 && (
               <h3 className="mb-4 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted sm:mb-5">
-                Additional Internship Projects
+                Foundational Internship Work
               </h3>
             )}
             <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">

@@ -79,8 +79,8 @@ export const Skills: React.FC = () => {
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-6">
           <SectionHeader
             eyebrow="Technical Expertise"
-            title="My Engineering Toolkit"
-            description="Technologies used across production full-stack applications, hands-on Golang backend services, and personal AI/3D projects."
+            title="Engineering Stack & Systems Toolkit"
+            description="Backend, database, security, and frontend technologies applied across production enterprise software, Golang backend services, and personal AI projects."
           />
 
           {/* View switcher: Grid (default primary) vs Ecosystem Constellation */}
@@ -231,7 +231,7 @@ export const Skills: React.FC = () => {
                         textAnchor="middle"
                         className="fill-accent font-mono text-[9px]"
                       >
-                        ECOSYSTEM
+                        ENGINEER
                       </text>
                     </svg>
                   </div>

@@ -11,6 +11,7 @@ import {
 import {
   ArrowDownRight,
   Code2,
+  Compass,
   Database,
   Github,
   Hand,
@@ -21,12 +22,14 @@ import {
   Server,
   Sparkles,
 } from 'lucide-react';
+import type { Application as SplineApplication } from '@splinetool/runtime';
 import { PROFILE } from '../data/profile';
 import { MOTION_EASE } from '../components/motion/constants';
 import { MagneticWrap } from '../components/ui/MagneticWrap';
+import { SplineRobotCanvas } from '../components/three/SplineRobotCanvas';
+import { useDeviceOrientationRobot } from '../hooks/useDeviceOrientationRobot';
 
-const SPLINE_ROBOT_URL =
-  'https://my.spline.design/nexbotrobotcharacterconcept-dnFogdApoL9C6M2nMe8in78Z/';
+const SPLINE_SCENE_PATH = `${import.meta.env.BASE_URL}scenes/nexbot.splinecode`;
 const INTRO_SESSION_KEY = 'hero-robot-intro-played';
 
 type MobileIntroPhase = 'waiting' | 'playing' | 'done';
@@ -109,9 +112,11 @@ export const Hero: React.FC = () => {
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [isTouchOrbitActive, setIsTouchOrbitActive] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const splineAppRef = useRef<SplineApplication | null>(null);
   const tapStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Motion values driving the mobile full-screen -> Hero container robot transition
@@ -146,6 +151,32 @@ export const Hero: React.FC = () => {
   const smoothPointerY = useSpring(pointerY, { stiffness: 120, damping: 20 });
   const pointerXInvert = useTransform(smoothPointerX, (v) => -v * 0.75);
   const pointerYInvert = useTransform(smoothPointerY, (v) => -v * 0.75);
+
+  // Mobile/tablet orientation controller (preserves desktop mouse LookAt intact)
+  const useOrientationController = isTouchDevice || !isDesktopViewport;
+  const {
+    motionStatus,
+    requestMotionPermission,
+    handleFallbackPointerMove,
+    tiltParallaxX,
+    tiltParallaxY,
+  } = useDeviceOrientationRobot({
+    enabled: useOrientationController,
+    isHeroVisible,
+    prefersReducedMotion: !!prefersReducedMotion,
+    splineAppRef,
+    isRobotLoaded,
+  });
+
+  // Depth-based parallax transforms for studio backdrop & floating foreground cards
+  const stageBgParallaxX = useTransform(tiltParallaxX, (v) => -v * 0.9);
+  const stageBgParallaxY = useTransform(tiltParallaxY, (v) => -v * 0.9);
+  const cardMobileBackendX = useTransform(tiltParallaxX, (v) => v * 0.55);
+  const cardMobileBackendY = useTransform(tiltParallaxY, (v) => v * 0.5);
+  const cardMobileFrontendX = useTransform(tiltParallaxX, (v) => -v * 0.45);
+  const cardMobileFrontendY = useTransform(tiltParallaxY, (v) => v * 0.6);
+  const cardMobileDatabaseX = useTransform(tiltParallaxX, (v) => v * 0.4);
+  const cardMobileDatabaseY = useTransform(tiltParallaxY, (v) => -v * 0.45);
 
   const markIntroPlayed = useCallback(() => {
     try {
@@ -310,6 +341,20 @@ export const Hero: React.FC = () => {
     return () => window.clearTimeout(timeout);
   }, [shouldLoad3D, isRobotLoaded, introPhase, skipIntro]);
 
+  // Track Hero viewport visibility to pause Spline & orientation RAF loops off-screen
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsHeroVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Release touch orbit lock automatically when scrolling away or tapping outside the stage
   useEffect(() => {
     if (!isTouchOrbitActive) return;
@@ -343,15 +388,21 @@ export const Hero: React.FC = () => {
   }, [isTouchOrbitActive]);
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (
-      introPhase !== 'done' ||
-      isTouchDevice ||
-      prefersReducedMotion ||
-      e.pointerType !== 'mouse' ||
-      !stageRef.current
-    ) {
+    if (introPhase !== 'done' || prefersReducedMotion || !stageRef.current) {
       return;
     }
+
+    // Mobile/tablet fallback touch tracking when sensors are unavailable or denied
+    if (useOrientationController) {
+      handleFallbackPointerMove(
+        e.clientX,
+        e.clientY,
+        stageRef.current.getBoundingClientRect()
+      );
+      return;
+    }
+
+    if (e.pointerType !== 'mouse') return;
     const rect = stageRef.current.getBoundingClientRect();
     const normX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
     const normY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
@@ -363,6 +414,17 @@ export const Hero: React.FC = () => {
     pointerX.set(0);
     pointerY.set(0);
   };
+
+  const handleSplineLoad = useCallback((app: SplineApplication) => {
+    splineAppRef.current = app;
+    setIsRobotLoaded(true);
+  }, []);
+
+  const handleSplineError = useCallback(() => {
+    splineAppRef.current = null;
+    setHasLoadFailed(true);
+    if (introPhase !== 'done') skipIntro();
+  }, [introPhase, skipIntro]);
 
   const handleTouchGuardDown = (e: React.PointerEvent<HTMLDivElement>) => {
     tapStartRef.current = { x: e.clientX, y: e.clientY };
@@ -418,10 +480,12 @@ export const Hero: React.FC = () => {
       scrollY: cardBackendY,
       px: smoothPointerX,
       py: smoothPointerY,
+      mPx: cardMobileBackendX,
+      mPy: cardMobileBackendY,
     },
     {
       id: 'frontend',
-      title: 'Frontend Development',
+      title: 'Frontend Engineering',
       stack: 'React · TypeScript',
       Icon: Code2,
       iconBg: 'bg-domain-sky/12 text-domain-sky border-domain-sky/25',
@@ -431,6 +495,8 @@ export const Hero: React.FC = () => {
       scrollY: cardFrontendY,
       px: pointerXInvert,
       py: pointerYInvert,
+      mPx: cardMobileFrontendX,
+      mPy: cardMobileFrontendY,
     },
     {
       id: 'database',
@@ -445,6 +511,8 @@ export const Hero: React.FC = () => {
       scrollY: cardDatabaseY,
       px: smoothPointerX,
       py: pointerYInvert,
+      mPx: cardMobileDatabaseX,
+      mPy: cardMobileDatabaseY,
     },
   ];
 
@@ -661,7 +729,7 @@ export const Hero: React.FC = () => {
                     />
                   </div>
 
-                  {/* Layer 1 (Back): Recessed Studio Frame */}
+                  {/* Layer 1 (Back): Recessed Studio Frame with depth-based parallax inner backdrop */}
                   <motion.div
                     aria-hidden="true"
                     initial={introPhase === 'waiting' ? { opacity: 0 } : false}
@@ -677,26 +745,35 @@ export const Hero: React.FC = () => {
                         : 'border-line-strong/80'
                     }`}
                   >
-                    <div className="dot-matrix pointer-events-none absolute inset-0 opacity-25 dark:opacity-20" />
-                    {/* Light mode studio glow */}
-                    <div
-                      className="absolute inset-0 opacity-85 transition-opacity duration-300 dark:opacity-0"
-                      style={{
-                        background:
-                          'radial-gradient(circle at 50% 40%, rgba(15, 118, 110, 0.14), transparent 72%)',
-                      }}
-                    />
-                    {/* Dark mode calibrated studio spotlight to preserve multiply robot contrast */}
-                    <div
-                      className="absolute inset-0 opacity-0 transition-opacity duration-300 dark:opacity-100"
-                      style={{
-                        background:
-                          'radial-gradient(circle at 50% 42%, rgba(226, 232, 240, 0.44), rgba(45, 212, 191, 0.24) 40%, rgba(15, 23, 42, 0.6) 76%)',
-                      }}
-                    />
+                    <motion.div
+                      style={
+                        prefersReducedMotion || !useOrientationController
+                          ? undefined
+                          : { x: stageBgParallaxX, y: stageBgParallaxY }
+                      }
+                      className="pointer-events-none absolute -inset-4"
+                    >
+                      <div className="dot-matrix absolute inset-0 opacity-25 dark:opacity-20" />
+                      {/* Light mode studio glow */}
+                      <div
+                        className="absolute inset-0 opacity-85 transition-opacity duration-300 dark:opacity-0"
+                        style={{
+                          background:
+                            'radial-gradient(circle at 50% 40%, rgba(15, 118, 110, 0.14), transparent 72%)',
+                        }}
+                      />
+                      {/* Dark mode calibrated studio spotlight to preserve multiply robot contrast */}
+                      <div
+                        className="absolute inset-0 opacity-0 transition-opacity duration-300 dark:opacity-100"
+                        style={{
+                          background:
+                            'radial-gradient(circle at 50% 42%, rgba(226, 232, 240, 0.44), rgba(45, 212, 191, 0.24) 40%, rgba(15, 23, 42, 0.6) 76%)',
+                        }}
+                      />
+                    </motion.div>
                   </motion.div>
 
-                  {/* Loading Preview inside the frame when intro is done/skipped before iframe settles */}
+                  {/* Loading Preview inside the frame when intro is done/skipped before scene settles */}
                   {!isRobotLoaded && introPhase === 'done' && (
                     <div className="absolute inset-x-3 bottom-0 top-10 z-20 sm:inset-x-4 sm:top-12 lg:inset-x-6 lg:top-14">
                       <HeroStaticFallback isLoading />
@@ -714,20 +791,14 @@ export const Hero: React.FC = () => {
                       isIntroRunning ? 'will-change-transform' : ''
                     } ${isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''}`}
                   >
-                    <iframe
-                      src={SPLINE_ROBOT_URL}
-                      title="Interactive 3D Robot"
-                      loading="eager"
-                      tabIndex={allowIframePointer ? 0 : -1}
-                      onLoad={() => setIsRobotLoaded(true)}
-                      onError={() => {
-                        setHasLoadFailed(true);
-                        if (introPhase !== 'done') skipIntro();
-                      }}
-                      className={`h-full w-full origin-center border-0 scale-[1.32] translate-y-7 transition-opacity duration-500 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
+                    <SplineRobotCanvas
+                      sceneUrl={SPLINE_SCENE_PATH}
+                      interactive={allowIframePointer}
+                      onLoad={handleSplineLoad}
+                      onError={handleSplineError}
+                      className={`block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-500 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
                         isRobotLoaded ? 'opacity-100' : 'opacity-0'
                       } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
-                      allow="autoplay; fullscreen; accelerometer; gyroscope"
                     />
                   </motion.div>
 
@@ -780,9 +851,11 @@ export const Hero: React.FC = () => {
                       >
                         <motion.div
                           style={
-                            prefersReducedMotion || isTouchDevice
+                            prefersReducedMotion
                               ? undefined
-                              : { x: card.px, y: card.py }
+                              : useOrientationController
+                                ? { x: card.mPx, y: card.mPy }
+                                : { x: card.px, y: card.py }
                           }
                         >
                           <div
@@ -810,12 +883,9 @@ export const Hero: React.FC = () => {
                     );
                   })}
 
-                  {/* Scroll-safe Touch Interaction Toggle positioned bottom-left on touch devices */}
+                  {/* Scroll-safe Touch Interaction & iOS Motion Permission Controls positioned bottom-left */}
                   {isTouchDevice && isRobotLoaded ? (
-                    <motion.button
-                      type="button"
-                      onClick={() => setIsTouchOrbitActive((prev) => !prev)}
-                      aria-pressed={isTouchOrbitActive}
+                    <motion.div
                       initial={introPhase === 'waiting' ? { opacity: 0 } : false}
                       animate={{ opacity: introPhase === 'waiting' ? 0 : 1 }}
                       transition={{
@@ -823,24 +893,41 @@ export const Hero: React.FC = () => {
                         delay: introPhase === 'playing' ? 1.35 : 0,
                         ease: MOTION_EASE,
                       }}
-                      className={`absolute bottom-2.5 left-4 z-30 inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium shadow-sm transition-colors sm:bottom-3.5 sm:left-6 sm:min-h-[36px] sm:px-3 sm:text-[11px] ${
-                        isTouchOrbitActive
-                          ? 'border-accent/50 bg-accent text-white dark:text-slate-950'
-                          : 'border-line-strong/85 bg-surface-elevated/95 text-ink-secondary hover:text-ink'
-                      }`}
+                      className="absolute bottom-2.5 left-4 z-30 flex flex-col items-start gap-1.5 sm:bottom-3.5 sm:left-6"
                     >
-                      {isTouchOrbitActive ? (
-                        <>
-                          <Lock className="h-3 w-3" aria-hidden="true" />
-                          <span>Lock to Scroll</span>
-                        </>
-                      ) : (
-                        <>
-                          <Hand className="h-3 w-3 text-accent" aria-hidden="true" />
-                          <span>Interact 3D</span>
-                        </>
+                      {motionStatus === 'needs-permission' && (
+                        <button
+                          type="button"
+                          onClick={() => void requestMotionPermission()}
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-accent/45 bg-surface-elevated/95 px-2.5 py-1 font-mono text-[10px] font-medium text-accent shadow-sm backdrop-blur-sm transition-colors active:scale-[0.98] hover:border-accent hover:bg-accent hover:text-white dark:hover:text-slate-950 sm:min-h-[36px] sm:px-3 sm:text-[11px]"
+                        >
+                          <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>Enable Motion</span>
+                        </button>
                       )}
-                    </motion.button>
+                      <button
+                        type="button"
+                        onClick={() => setIsTouchOrbitActive((prev) => !prev)}
+                        aria-pressed={isTouchOrbitActive}
+                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium shadow-sm transition-colors sm:min-h-[36px] sm:px-3 sm:text-[11px] ${
+                          isTouchOrbitActive
+                            ? 'border-accent/50 bg-accent text-white dark:text-slate-950'
+                            : 'border-line-strong/85 bg-surface-elevated/95 text-ink-secondary hover:text-ink'
+                        }`}
+                      >
+                        {isTouchOrbitActive ? (
+                          <>
+                            <Lock className="h-3 w-3" aria-hidden="true" />
+                            <span>Lock to Scroll</span>
+                          </>
+                        ) : (
+                          <>
+                            <Hand className="h-3 w-3 text-accent" aria-hidden="true" />
+                            <span>Interact 3D</span>
+                          </>
+                        )}
+                      </button>
+                    </motion.div>
                   ) : (
                     <span className="pointer-events-none absolute bottom-2.5 right-5 z-30 rounded-full border border-line-strong/80 bg-surface-elevated/90 px-3 py-1 font-mono text-[11px] font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:bottom-3.5 sm:right-7 lg:right-10">
                       Interactive 3D

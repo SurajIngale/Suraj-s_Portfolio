@@ -15,7 +15,7 @@ export const About: React.FC = () => {
       <div className="section-container">
         <SectionHeader
           eyebrow="About Me"
-          title="The Developer Behind the Code"
+          title="The Engineer Behind the Systems"
         />
 
         <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
@@ -94,13 +94,13 @@ export const About: React.FC = () => {
                     <circle cx="40" cy="56" r="3" className="fill-domain-sky" />
                     <circle cx="58" cy="90" r="3" className="fill-domain-indigo" />
                     <text x="36" y="25" className="fill-ink font-mono text-[10px]">
-                      INTERFACE · REACT & TYPESCRIPT
+                      FRONTEND · REACT & TYPESCRIPT
                     </text>
                     <text x="52" y="59" className="fill-ink font-mono text-[10px]">
-                      SERVICES · NODE.JS & GOLANG APIS
+                      BACKEND · NODE.JS & GOLANG APIS
                     </text>
                     <text x="70" y="93" className="fill-ink font-mono text-[10px]">
-                      DATA · POSTGRESQL, PRISMA & REDIS
+                      DATA & CACHE · POSTGRESQL & REDIS
                     </text>
                   </svg>
                 </div>
