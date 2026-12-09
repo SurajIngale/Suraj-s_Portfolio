@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   animate,
   motion,
@@ -27,10 +27,29 @@ import { PROFILE } from '../data/profile';
 import { MOTION_EASE } from '../components/motion/constants';
 import { MagneticWrap } from '../components/ui/MagneticWrap';
 import { SplineRobotCanvas } from '../components/three/SplineRobotCanvas';
+import type {
+  SceneLoadStatus,
+  SceneRenderStatus,
+  SplineCanvasDiagnostics,
+} from '../components/three/splineUtils';
 import { useDeviceOrientationRobot } from '../hooks/useDeviceOrientationRobot';
+
+const RobotDebugPanel = lazy(() =>
+  import('../components/debug/RobotDebugPanel').then((m) => ({ default: m.RobotDebugPanel }))
+);
 
 const SPLINE_SCENE_PATH = `${import.meta.env.BASE_URL}scenes/nexbot.splinecode`;
 const INTRO_SESSION_KEY = 'hero-robot-intro-played';
+const MAX_RECOVERY_ATTEMPTS = 1;
+
+const isDebugQueryEnabled = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('debug') === 'true';
+  } catch {
+    return false;
+  }
+};
 
 type MobileIntroPhase = 'waiting' | 'playing' | 'done';
 
@@ -108,17 +127,26 @@ export const Hero: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
   const [introPhase, setIntroPhase] = useState<MobileIntroPhase>(getInitialIntroPhase);
   const [shouldLoad3D, setShouldLoad3D] = useState(
-    () => typeof window !== 'undefined' && supportsWebGL() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    () => typeof window !== 'undefined' && supportsWebGL()
   );
+  const [sceneLoadStatus, setSceneLoadStatus] = useState<SceneLoadStatus>('idle');
+  const [sceneRenderStatus, setSceneRenderStatus] = useState<SceneRenderStatus>('idle');
   const [isRobotLoaded, setIsRobotLoaded] = useState(false);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
+  const [recoveryAttempt, setRecoveryAttempt] = useState(0);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [isTouchOrbitActive, setIsTouchOrbitActive] = useState(false);
+  const [debugEnabled] = useState<boolean>(isDebugQueryEnabled);
   const heroRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const splineAppRef = useRef<SplineApplication | null>(null);
+  const canvasDiagnosticsRef = useRef<(() => SplineCanvasDiagnostics) | null>(null);
+  const recoveryTimerRef = useRef<number | null>(null);
+  const contextLossTimerRef = useRef<number | null>(null);
+  const introPhaseRef = useRef<MobileIntroPhase>(introPhase);
+  introPhaseRef.current = introPhase;
   const tapStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Motion values driving the mobile full-screen -> Hero container robot transition
@@ -155,13 +183,16 @@ export const Hero: React.FC = () => {
   const pointerYInvert = useTransform(smoothPointerY, (v) => -v * 0.75);
 
   // Mobile/tablet orientation controller (preserves desktop mouse LookAt intact)
-  const useOrientationController = isTouchDevice || !isDesktopViewport;
+  const useOrientationController = isTouchDevice;
   const {
     motionStatus,
+    permissionStatus,
     requestMotionPermission,
+    recalibrate,
     handleFallbackPointerMove,
     tiltParallaxX,
     tiltParallaxY,
+    getDiagnosticsSnapshot,
   } = useDeviceOrientationRobot({
     enabled: useOrientationController,
     isHeroVisible,
@@ -205,7 +236,7 @@ export const Hero: React.FC = () => {
     const update = () => {
       setIsTouchDevice(touchMq.matches);
       setIsDesktopViewport(desktopMq.matches);
-      if (desktopMq.matches && introPhase !== 'done') {
+      if (desktopMq.matches && introPhaseRef.current !== 'done') {
         skipIntro();
       }
     };
@@ -216,9 +247,9 @@ export const Hero: React.FC = () => {
       touchMq.removeEventListener('change', update);
       desktopMq.removeEventListener('change', update);
     };
-  }, [introPhase, skipIntro]);
+  }, [skipIntro]);
 
-  // Cancel intro immediately if reduced motion becomes active
+  // Cancel intro immediately if reduced motion becomes active (robot still renders)
   useEffect(() => {
     if (prefersReducedMotion && introPhase !== 'done') {
       skipIntro();
@@ -227,26 +258,26 @@ export const Hero: React.FC = () => {
 
   // Load interactive 3D robot across mobile, tablet, and desktop when WebGL is supported
   useEffect(() => {
-    if (prefersReducedMotion) return;
     if (!supportsWebGL()) {
       setHasLoadFailed(true);
-      if (introPhase !== 'done') skipIntro();
+      if (introPhaseRef.current !== 'done') skipIntro();
       return;
     }
 
     if (!shouldLoad3D) {
       setShouldLoad3D(true);
     }
-  }, [prefersReducedMotion, shouldLoad3D, introPhase, skipIntro]);
+  }, [shouldLoad3D, skipIntro]);
 
   const computeIntroTransform = useCallback(() => {
     if (!stageRef.current) return null;
     const rect = stageRef.current.getBoundingClientRect();
     const vw = window.visualViewport?.width ?? window.innerWidth;
     const vh = window.visualViewport?.height ?? window.innerHeight;
+    if (rect.width <= 0 || rect.height <= 0 || vw <= 0 || vh <= 0) return null;
     const dx = vw / 2 - (rect.left + rect.width / 2);
     const dy = vh / 2 - (rect.top + rect.height / 2) - 16;
-    const scaleByWidth = (vw * 0.92 / rect.width) * 1.62;
+    const scaleByWidth = ((vw * 0.92) / rect.width) * 1.62;
     const scaleByHeight = (vh * 0.78) / rect.height;
     const targetScale = Math.max(1.24, Math.min(1.74, Math.min(scaleByWidth, scaleByHeight)));
     return { dx, dy, targetScale };
@@ -330,13 +361,24 @@ export const Hero: React.FC = () => {
 
   // Graceful timeout safeguard if Spline fails or stalls on mobile networks
   useEffect(() => {
-    if (!shouldLoad3D || isRobotLoaded) return;
+    if (!shouldLoad3D || isRobotLoaded || hasLoadFailed) return;
     const timeout = window.setTimeout(() => {
       setHasLoadFailed(true);
-      if (introPhase !== 'done') skipIntro();
+      if (introPhaseRef.current !== 'done') skipIntro();
     }, 25000);
     return () => window.clearTimeout(timeout);
-  }, [shouldLoad3D, isRobotLoaded, introPhase, skipIntro]);
+  }, [shouldLoad3D, isRobotLoaded, hasLoadFailed, recoveryAttempt, skipIntro]);
+
+  useEffect(() => {
+    return () => {
+      if (recoveryTimerRef.current !== null) {
+        window.clearTimeout(recoveryTimerRef.current);
+      }
+      if (contextLossTimerRef.current !== null) {
+        window.clearTimeout(contextLossTimerRef.current);
+      }
+    };
+  }, []);
 
   // Track Hero viewport visibility to pause Spline & orientation RAF loops off-screen
   useEffect(() => {
@@ -413,15 +455,58 @@ export const Hero: React.FC = () => {
   };
 
   const handleSplineLoad = useCallback((app: SplineApplication) => {
+    if (recoveryTimerRef.current !== null) {
+      window.clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+    if (contextLossTimerRef.current !== null) {
+      window.clearTimeout(contextLossTimerRef.current);
+      contextLossTimerRef.current = null;
+    }
     splineAppRef.current = app;
+    setHasLoadFailed(false);
     setIsRobotLoaded(true);
   }, []);
 
   const handleSplineError = useCallback(() => {
     splineAppRef.current = null;
+    setIsRobotLoaded(false);
+    if (recoveryAttempt < MAX_RECOVERY_ATTEMPTS && supportsWebGL()) {
+      if (recoveryTimerRef.current !== null) {
+        window.clearTimeout(recoveryTimerRef.current);
+      }
+      recoveryTimerRef.current = window.setTimeout(() => {
+        recoveryTimerRef.current = null;
+        setRecoveryAttempt((prev) => prev + 1);
+      }, 650);
+      return;
+    }
     setHasLoadFailed(true);
-    if (introPhase !== 'done') skipIntro();
-  }, [introPhase, skipIntro]);
+    if (introPhaseRef.current !== 'done') skipIntro();
+  }, [recoveryAttempt, skipIntro]);
+
+  const handleWebGLContextLost = useCallback(() => {
+    if (contextLossTimerRef.current !== null) {
+      window.clearTimeout(contextLossTimerRef.current);
+    }
+    // Wait for browser context restoration before attempting recovery or fallback
+    contextLossTimerRef.current = window.setTimeout(() => {
+      contextLossTimerRef.current = null;
+      if (recoveryAttempt < MAX_RECOVERY_ATTEMPTS && supportsWebGL()) {
+        setIsRobotLoaded(false);
+        setRecoveryAttempt((prev) => prev + 1);
+      } else {
+        setHasLoadFailed(true);
+      }
+    }, 3000);
+  }, [recoveryAttempt]);
+
+  const handleWebGLContextRestored = useCallback(() => {
+    if (contextLossTimerRef.current !== null) {
+      window.clearTimeout(contextLossTimerRef.current);
+      contextLossTimerRef.current = null;
+    }
+  }, []);
 
   const handleTouchGuardDown = (e: React.PointerEvent<HTMLDivElement>) => {
     tapStartRef.current = { x: e.clientX, y: e.clientY };
@@ -790,9 +875,15 @@ export const Hero: React.FC = () => {
                   >
                     <SplineRobotCanvas
                       sceneUrl={SPLINE_SCENE_PATH}
+                      recoveryKey={recoveryAttempt}
                       interactive={allowIframePointer}
                       onLoad={handleSplineLoad}
                       onError={handleSplineError}
+                      onLoadStatusChange={setSceneLoadStatus}
+                      onRenderStatusChange={setSceneRenderStatus}
+                      onContextLost={handleWebGLContextLost}
+                      onContextRestored={handleWebGLContextRestored}
+                      diagnosticsRef={canvasDiagnosticsRef}
                       className={`block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-500 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
                         isRobotLoaded ? 'opacity-100' : 'opacity-0'
                       } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
@@ -892,7 +983,8 @@ export const Hero: React.FC = () => {
                       }}
                       className="absolute bottom-2.5 left-4 z-30 flex flex-col items-start gap-1.5 sm:bottom-3.5 sm:left-6"
                     >
-                      {motionStatus === 'needs-permission' && (
+                      {(motionStatus === 'needs-permission' ||
+                        permissionStatus === 'needs-permission') && (
                         <button
                           type="button"
                           onClick={() => void requestMotionPermission()}
@@ -938,6 +1030,46 @@ export const Hero: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {debugEnabled && (
+        <Suspense fallback={null}>
+          <RobotDebugPanel
+            introPhase={introPhase}
+            shouldLoad3D={shouldLoad3D}
+            isRobotLoaded={isRobotLoaded}
+            hasLoadFailed={hasLoadFailed}
+            isTouchDevice={isTouchDevice}
+            isDesktopViewport={isDesktopViewport}
+            isHeroVisible={isHeroVisible}
+            prefersReducedMotion={!!prefersReducedMotion}
+            getCanvasDiagnostics={() =>
+              canvasDiagnosticsRef.current
+                ? canvasDiagnosticsRef.current()
+                : {
+                    loadStatus: sceneLoadStatus,
+                    renderStatus: sceneRenderStatus,
+                    loadDurationMs: null,
+                    lastError: null,
+                    canvasCssWidth: 0,
+                    canvasCssHeight: 0,
+                    canvasBufferWidth: 0,
+                    canvasBufferHeight: 0,
+                    devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+                    rendererPixelRatio: null,
+                    webglVersion: supportsWebGL() ? 'supported' : 'unavailable',
+                    webglRenderer: null,
+                    webgpuAvailable: typeof navigator !== 'undefined' && 'gpu' in navigator,
+                    contextLossCount: 0,
+                    contextRestoredCount: 0,
+                    recoveryAttempts: recoveryAttempt,
+                  }
+            }
+            getOrientationDiagnostics={getDiagnosticsSnapshot}
+            onRequestPermission={() => void requestMotionPermission()}
+            onRecalibrate={recalibrate}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };

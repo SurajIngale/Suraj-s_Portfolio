@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMotionValue, type MotionValue } from 'framer-motion';
 import type { Application as SplineApplication, SPEObject } from '@splinetool/runtime';
+import { requestSplineRenderFrame } from '../components/three/splineUtils';
 
 export type MotionSensorStatus =
   | 'inactive'
@@ -8,6 +9,51 @@ export type MotionSensorStatus =
   | 'calibrating'
   | 'active'
   | 'fallback';
+
+export type SensorAvailability = 'unknown' | 'available' | 'unavailable';
+
+export type SensorPermissionStatus =
+  | 'unknown'
+  | 'not-required'
+  | 'needs-permission'
+  | 'granted'
+  | 'denied'
+  | 'error';
+
+export type CalibrationStatus = 'uncalibrated' | 'calibrating' | 'calibrated';
+
+export type InteractionMode =
+  | 'mouse'
+  | 'gyroscope'
+  | 'touch'
+  | 'idle'
+  | 'reduced-motion';
+
+export interface OrientationDiagnosticsSnapshot {
+  deviceOrientationApiAvailable: boolean;
+  requiresExplicitPermission: boolean;
+  sensorAvailability: SensorAvailability;
+  permissionStatus: SensorPermissionStatus;
+  calibrationStatus: CalibrationStatus;
+  motionStatus: MotionSensorStatus;
+  interactionMode: InteractionMode;
+  sensorEventCount: number;
+  invalidEventCount: number;
+  lastEventAgeMs: number | null;
+  rawAlpha: number | null;
+  rawBeta: number | null;
+  rawGamma: number | null;
+  normalizedX: number;
+  normalizedY: number;
+  neutralBeta: number | null;
+  neutralGamma: number | null;
+  calibrationSamples: number;
+  screenAngle: 0 | 90 | 180 | 270;
+  headObjectFound: boolean;
+  bodyObjectFound: boolean;
+  isHeadChildOfBody: boolean;
+  isListenerAttached: boolean;
+}
 
 export interface OrientationRobotConfig {
   /** Tilt dead zone around neutral posture (degrees) to suppress sensor noise */
@@ -83,6 +129,9 @@ interface UseDeviceOrientationRobotOptions {
   config?: Partial<OrientationRobotConfig>;
 }
 
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
 const clamp = (value: number, min: number, max: number): number =>
   Math.max(min, Math.min(max, value));
 
@@ -106,6 +155,7 @@ const getScreenOrientationAngle = (): 0 | 90 | 180 | 270 => {
     (typeof (window as Window & { orientation?: number }).orientation === 'number'
       ? (window as Window & { orientation?: number }).orientation ?? 0
       : 0);
+  if (!isFiniteNumber(rawAngle)) return 0;
   const normalized = ((Math.round(rawAngle / 90) * 90) % 360 + 360) % 360;
   if (normalized === 90 || normalized === 180 || normalized === 270) {
     return normalized;
@@ -141,43 +191,48 @@ const requiresExplicitPermission = (): boolean => {
 
 export const setSplineLookAtEnabled = (app: SplineApplication | null, enabled: boolean): void => {
   if (!app) return;
-  const lookAt = (app.eventManager as { handlers?: { LookAt?: LookAtHandlerInternal } } | undefined)
-    ?.handlers?.LookAt;
-  if (!lookAt) return;
+  try {
+    const lookAt = (app.eventManager as { handlers?: { LookAt?: LookAtHandlerInternal } } | undefined)
+      ?.handlers?.LookAt;
+    if (!lookAt) return;
 
-  if (!enabled) {
+    if (!enabled) {
+      lookAt.disconnect?.();
+      if (Array.isArray(lookAt.events)) {
+        for (const evt of lookAt.events) {
+          evt.paused = true;
+          evt.isReset = false;
+          if (evt.data) evt.data.disabled = true;
+        }
+      }
+      return;
+    }
+
     lookAt.disconnect?.();
     if (Array.isArray(lookAt.events)) {
-      for (const evt of lookAt.events) {
-        evt.paused = true;
-        evt.isReset = false;
-        if (evt.data) evt.data.disabled = true;
+      lookAt.events.length = 0;
+    }
+    const sceneObjects = (
+      app as unknown as {
+        _scene?: {
+          traverseEntity?: (
+            cb: (entity: { data?: { events?: Array<{ data?: { type?: string; disabled?: boolean } }> } }) => void
+          ) => void;
+        };
       }
-    }
-    return;
-  }
-
-  lookAt.disconnect?.();
-  if (Array.isArray(lookAt.events)) {
-    lookAt.events.length = 0;
-  }
-  const sceneObjects = (
-    app as unknown as {
-      _scene?: {
-        traverseEntity?: (
-          cb: (entity: { data?: { events?: Array<{ data?: { type?: string; disabled?: boolean } }> } }) => void
-        ) => void;
-      };
-    }
-  )._scene;
-  sceneObjects?.traverseEntity?.((entity) => {
-    for (const evt of entity.data?.events ?? []) {
-      if (evt.data?.type === 'LookAt') {
-        evt.data.disabled = false;
+    )._scene;
+    sceneObjects?.traverseEntity?.((entity) => {
+      for (const evt of entity.data?.events ?? []) {
+        if (evt.data?.type === 'LookAt') {
+          evt.data.disabled = false;
+        }
       }
-    }
-  });
-  lookAt.connect?.();
+    });
+    lookAt.connect?.();
+    requestSplineRenderFrame(app);
+  } catch {
+    // Never allow LookAt manipulation to break rendering
+  }
 };
 
 export const useDeviceOrientationRobot = ({
@@ -188,19 +243,38 @@ export const useDeviceOrientationRobot = ({
   isRobotLoaded,
   config: customConfig,
 }: UseDeviceOrientationRobotOptions) => {
-  const settings: OrientationRobotConfig = {
-    ...DEFAULT_ORIENTATION_CONFIG,
-    ...customConfig,
-  };
+  const settings: OrientationRobotConfig = useMemo(
+    () => ({
+      ...DEFAULT_ORIENTATION_CONFIG,
+      ...customConfig,
+    }),
+    [customConfig]
+  );
 
   const [motionStatus, setMotionStatus] = useState<MotionSensorStatus>('inactive');
+  const [sensorAvailability, setSensorAvailability] = useState<SensorAvailability>(() =>
+    typeof window !== 'undefined' && typeof DeviceOrientationEvent === 'undefined'
+      ? 'unavailable'
+      : 'unknown'
+  );
+  const [permissionStatus, setPermissionStatus] = useState<SensorPermissionStatus>('unknown');
+  const [calibrationStatus, setCalibrationStatus] = useState<CalibrationStatus>('uncalibrated');
+  const [interactionMode, setInteractionMode] = useState<InteractionMode>(() =>
+    prefersReducedMotion ? 'reduced-motion' : enabled ? 'idle' : 'mouse'
+  );
   const [isTabVisible, setIsTabVisible] = useState<boolean>(() =>
     typeof document === 'undefined' ? true : !document.hidden
   );
 
   // Real-time sensor, interpolation, and scene node refs (zero React re-renders per frame)
   const statusRef = useRef<MotionSensorStatus>('inactive');
+  const availabilityRef = useRef<SensorAvailability>(sensorAvailability);
+  const permissionRef = useRef<SensorPermissionStatus>('unknown');
+  const calibrationStatusRef = useRef<CalibrationStatus>('uncalibrated');
+  const interactionModeRef = useRef<InteractionMode>(interactionMode);
+
   const sensorListenerAttachedRef = useRef(false);
+  const fallbackTimerRef = useRef<number | null>(null);
   const headObjRef = useRef<SPEObject | null>(null);
   const bodyObjRef = useRef<SPEObject | null>(null);
   const baseHeadRotRef = useRef<EulerSnapshot | null>(null);
@@ -224,6 +298,22 @@ export const useDeviceOrientationRobot = ({
     ready: false,
   });
 
+  const telemetryRef = useRef<{
+    sensorEventCount: number;
+    invalidEventCount: number;
+    lastEventTimestamp: number | null;
+    rawAlpha: number | null;
+    rawBeta: number | null;
+    rawGamma: number | null;
+  }>({
+    sensorEventCount: 0,
+    invalidEventCount: 0,
+    lastEventTimestamp: null,
+    rawAlpha: null,
+    rawBeta: null,
+    rawGamma: null,
+  });
+
   const targetTiltRef = useRef({ x: 0, y: 0 });
   const touchTargetRef = useRef({ x: 0, y: 0, activeUntil: 0 });
   const headSmoothRef = useRef({ x: 0, y: 0 });
@@ -242,6 +332,41 @@ export const useDeviceOrientationRobot = ({
     }
   }, []);
 
+  const updateAvailability = useCallback((next: SensorAvailability) => {
+    if (availabilityRef.current !== next) {
+      availabilityRef.current = next;
+      setSensorAvailability(next);
+    }
+  }, []);
+
+  const updatePermission = useCallback((next: SensorPermissionStatus) => {
+    if (permissionRef.current !== next) {
+      permissionRef.current = next;
+      setPermissionStatus(next);
+    }
+  }, []);
+
+  const updateCalibrationStatus = useCallback((next: CalibrationStatus) => {
+    if (calibrationStatusRef.current !== next) {
+      calibrationStatusRef.current = next;
+      setCalibrationStatus(next);
+    }
+  }, []);
+
+  const updateInteractionMode = useCallback((next: InteractionMode) => {
+    if (interactionModeRef.current !== next) {
+      interactionModeRef.current = next;
+      setInteractionMode(next);
+    }
+  }, []);
+
+  const clearFallbackTimer = useCallback(() => {
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+  }, []);
+
   const resetCalibration = useCallback(() => {
     calibrationRef.current = {
       samples: 0,
@@ -251,22 +376,45 @@ export const useDeviceOrientationRobot = ({
       neutralGamma: 0,
       ready: false,
     };
-  }, []);
+    updateCalibrationStatus(sensorListenerAttachedRef.current ? 'calibrating' : 'uncalibrated');
+  }, [updateCalibrationStatus]);
 
   const restoreRestingPose = useCallback(() => {
-    if (headObjRef.current && baseHeadRotRef.current) {
-      headObjRef.current.rotation.x = baseHeadRotRef.current.x;
-      headObjRef.current.rotation.y = baseHeadRotRef.current.y;
-      headObjRef.current.rotation.z = baseHeadRotRef.current.z;
+    const head = headObjRef.current;
+    const baseHead = baseHeadRotRef.current;
+    if (
+      head &&
+      baseHead &&
+      isFiniteNumber(baseHead.x) &&
+      isFiniteNumber(baseHead.y) &&
+      isFiniteNumber(baseHead.z)
+    ) {
+      head.rotation.x = baseHead.x;
+      head.rotation.y = baseHead.y;
+      head.rotation.z = baseHead.z;
     }
-    if (bodyObjRef.current && baseBodyRotRef.current) {
-      bodyObjRef.current.rotation.x = baseBodyRotRef.current.x;
-      bodyObjRef.current.rotation.y = baseBodyRotRef.current.y;
-      bodyObjRef.current.rotation.z = baseBodyRotRef.current.z;
+
+    const body = bodyObjRef.current;
+    const baseBody = baseBodyRotRef.current;
+    if (
+      body &&
+      baseBody &&
+      isFiniteNumber(baseBody.x) &&
+      isFiniteNumber(baseBody.y) &&
+      isFiniteNumber(baseBody.z)
+    ) {
+      body.rotation.x = baseBody.x;
+      body.rotation.y = baseBody.y;
+      body.rotation.z = baseBody.z;
     }
+
+    headSmoothRef.current = { x: 0, y: 0 };
+    bodySmoothRef.current = { x: 0, y: 0 };
+    targetTiltRef.current = { x: 0, y: 0 };
     tiltParallaxX.set(0);
     tiltParallaxY.set(0);
-  }, [tiltParallaxX, tiltParallaxY]);
+    requestSplineRenderFrame(splineAppRef.current);
+  }, [splineAppRef, tiltParallaxX, tiltParallaxY]);
 
   // Cache robot hierarchy objects when the Spline scene finishes loading
   useEffect(() => {
@@ -276,53 +424,74 @@ export const useDeviceOrientationRobot = ({
       bodyObjRef.current = null;
       baseHeadRotRef.current = null;
       baseBodyRotRef.current = null;
+      isHeadChildOfBodyRef.current = false;
       return;
     }
 
-    const head = app.findObjectByName('Head') ?? app.findObjectByName('Head 2') ?? null;
-    const topPart = app.findObjectByName('Top part') ?? app.findObjectByName('Bot') ?? null;
+    try {
+      const head = app.findObjectByName('Head') ?? app.findObjectByName('Head 2') ?? null;
+      const topPart = app.findObjectByName('Top part') ?? app.findObjectByName('Bot') ?? null;
 
-    headObjRef.current = head;
-    bodyObjRef.current = topPart && head && topPart.uuid !== head.uuid ? topPart : null;
+      headObjRef.current = head;
+      bodyObjRef.current = topPart && head && topPart.uuid !== head.uuid ? topPart : null;
 
-    if (head) {
-      baseHeadRotRef.current = {
-        x: head.rotation.x,
-        y: head.rotation.y,
-        z: head.rotation.z,
-      };
+      if (
+        head &&
+        isFiniteNumber(head.rotation.x) &&
+        isFiniteNumber(head.rotation.y) &&
+        isFiniteNumber(head.rotation.z)
+      ) {
+        baseHeadRotRef.current = {
+          x: head.rotation.x,
+          y: head.rotation.y,
+          z: head.rotation.z,
+        };
+      } else {
+        baseHeadRotRef.current = null;
+      }
+
+      const body = bodyObjRef.current;
+      if (
+        body &&
+        isFiniteNumber(body.rotation.x) &&
+        isFiniteNumber(body.rotation.y) &&
+        isFiniteNumber(body.rotation.z)
+      ) {
+        baseBodyRotRef.current = {
+          x: body.rotation.x,
+          y: body.rotation.y,
+          z: body.rotation.z,
+        };
+      } else {
+        baseBodyRotRef.current = null;
+      }
+
+      const headWithParent = head as (SPEObject & { parentUuid?: string }) | null;
+      isHeadChildOfBodyRef.current = !!(
+        headWithParent?.parentUuid &&
+        body &&
+        headWithParent.parentUuid === body.uuid
+      );
+
+      // Preserve mouse LookAt only on non-touch desktop when reduced motion is off
+      setSplineLookAtEnabled(app, !enabled && !prefersReducedMotion);
+    } catch {
+      headObjRef.current = null;
+      bodyObjRef.current = null;
     }
-    if (bodyObjRef.current) {
-      baseBodyRotRef.current = {
-        x: bodyObjRef.current.rotation.x,
-        y: bodyObjRef.current.rotation.y,
-        z: bodyObjRef.current.rotation.z,
-      };
-    }
+  }, [isRobotLoaded, enabled, prefersReducedMotion, splineAppRef]);
 
-    // Check hierarchy nesting using parentUuid exposed on SPEObject
-    const headWithParent = head as (SPEObject & { parentUuid?: string }) | null;
-    isHeadChildOfBodyRef.current = !!(
-      headWithParent?.parentUuid &&
-      bodyObjRef.current &&
-      headWithParent.parentUuid === bodyObjRef.current.uuid
-    );
-
-    // Prevent conflicts between Spline's cursor LookAt and mobile sensor-based rotation
-    setSplineLookAtEnabled(app, !enabled);
-  }, [isRobotLoaded, enabled, splineAppRef]);
-
-  // Keep LookAt synced if viewport crosses between desktop and mobile
+  // Sync LookAt and resting pose if interaction mode or reduced-motion changes
   useEffect(() => {
     const app = splineAppRef.current;
     if (!isRobotLoaded || !app) return;
-    setSplineLookAtEnabled(app, !enabled);
-    if (!enabled) {
+    setSplineLookAtEnabled(app, !enabled && !prefersReducedMotion);
+    if (!enabled || prefersReducedMotion) {
       restoreRestingPose();
     }
-  }, [enabled, isRobotLoaded, splineAppRef, restoreRestingPose]);
+  }, [enabled, prefersReducedMotion, isRobotLoaded, splineAppRef, restoreRestingPose]);
 
-  // Pause Spline WebGL loop when scrolled out of viewport or when tab is inactive
+  // Track tab visibility
   useEffect(() => {
     const handleVisibility = () => {
       setIsTabVisible(!document.hidden);
@@ -333,25 +502,45 @@ export const useDeviceOrientationRobot = ({
     };
   }, []);
 
+  // Pause Spline WebGL loop off-screen or in background tabs, while keeping reduced-motion robot visible
   useEffect(() => {
     const app = splineAppRef.current;
     if (!isRobotLoaded || !app) return;
 
-    const shouldRunWebGL = isHeroVisible && isTabVisible && !prefersReducedMotion;
-    if (shouldRunWebGL) {
-      if (app.isStopped) {
-        app.play();
+    const shouldRunWebGL = isHeroVisible && isTabVisible;
+    try {
+      if (shouldRunWebGL) {
+        if (app.isStopped) {
+          app.play();
+        }
+        requestSplineRenderFrame(app);
+      } else if (!app.isStopped) {
+        app.stop();
       }
-    } else if (!app.isStopped) {
-      app.stop();
+    } catch {
+      // Ignore play/stop runtime errors
     }
-  }, [isRobotLoaded, isHeroVisible, isTabVisible, prefersReducedMotion, splineAppRef]);
+  }, [isRobotLoaded, isHeroVisible, isTabVisible, splineAppRef]);
 
   const handleDeviceOrientation = useCallback(
     (event: DeviceOrientationEvent) => {
-      const { beta, gamma } = event;
-      if (beta === null || gamma === null || Number.isNaN(beta) || Number.isNaN(gamma)) {
+      telemetryRef.current.sensorEventCount += 1;
+      telemetryRef.current.lastEventTimestamp = performance.now();
+
+      const { alpha, beta, gamma } = event;
+      telemetryRef.current.rawAlpha = isFiniteNumber(alpha) ? alpha : null;
+      telemetryRef.current.rawBeta = isFiniteNumber(beta) ? beta : null;
+      telemetryRef.current.rawGamma = isFiniteNumber(gamma) ? gamma : null;
+
+      if (!isFiniteNumber(beta) || !isFiniteNumber(gamma)) {
+        telemetryRef.current.invalidEventCount += 1;
         return;
+      }
+
+      clearFallbackTimer();
+      updateAvailability('available');
+      if (permissionRef.current === 'unknown' || permissionRef.current === 'needs-permission') {
+        updatePermission(requiresExplicitPermission() ? 'granted' : 'not-required');
       }
 
       const cal = calibrationRef.current;
@@ -359,17 +548,29 @@ export const useDeviceOrientationRobot = ({
         cal.samples += 1;
         cal.sumBeta += beta;
         cal.sumGamma += gamma;
+        updateCalibrationStatus('calibrating');
         if (cal.samples >= 3) {
-          cal.neutralBeta = cal.sumBeta / cal.samples;
-          cal.neutralGamma = cal.sumGamma / cal.samples;
-          cal.ready = true;
-          updateStatus('active');
+          const avgBeta = cal.sumBeta / cal.samples;
+          const avgGamma = cal.sumGamma / cal.samples;
+          if (isFiniteNumber(avgBeta) && isFiniteNumber(avgGamma)) {
+            cal.neutralBeta = avgBeta;
+            cal.neutralGamma = avgGamma;
+            cal.ready = true;
+            updateCalibrationStatus('calibrated');
+            updateStatus('active');
+            updateInteractionMode('gyroscope');
+          } else {
+            resetCalibration();
+          }
         }
         return;
       }
 
       if (statusRef.current !== 'active') {
         updateStatus('active');
+      }
+      if (interactionModeRef.current !== 'gyroscope') {
+        updateInteractionMode('gyroscope');
       }
 
       const dBeta = shortestAngleDelta(beta, cal.neutralBeta);
@@ -383,10 +584,24 @@ export const useDeviceOrientationRobot = ({
       const normX = clamp((cleanX / range) * settings.sensitivityX, -1, 1);
       const normY = clamp((cleanY / range) * settings.sensitivityY, -1, 1);
 
-      targetTiltRef.current.x = normX;
-      targetTiltRef.current.y = normY;
+      if (isFiniteNumber(normX) && isFiniteNumber(normY)) {
+        targetTiltRef.current.x = normX;
+        targetTiltRef.current.y = normY;
+      }
     },
-    [settings.deadZoneDeg, settings.maxTiltDeg, settings.sensitivityX, settings.sensitivityY, updateStatus]
+    [
+      clearFallbackTimer,
+      resetCalibration,
+      settings.deadZoneDeg,
+      settings.maxTiltDeg,
+      settings.sensitivityX,
+      settings.sensitivityY,
+      updateAvailability,
+      updateCalibrationStatus,
+      updateInteractionMode,
+      updatePermission,
+      updateStatus,
+    ]
   );
 
   const attachSensorListener = useCallback(() => {
@@ -394,13 +609,32 @@ export const useDeviceOrientationRobot = ({
     resetCalibration();
     window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
     sensorListenerAttachedRef.current = true;
-  }, [handleDeviceOrientation, resetCalibration]);
+    updateCalibrationStatus('calibrating');
+  }, [handleDeviceOrientation, resetCalibration, updateCalibrationStatus]);
 
   const detachSensorListener = useCallback(() => {
+    clearFallbackTimer();
     if (!sensorListenerAttachedRef.current || typeof window === 'undefined') return;
     window.removeEventListener('deviceorientation', handleDeviceOrientation);
     sensorListenerAttachedRef.current = false;
-  }, [handleDeviceOrientation]);
+  }, [clearFallbackTimer, handleDeviceOrientation]);
+
+  const scheduleFallbackCheck = useCallback(
+    (delayMs = 1800) => {
+      clearFallbackTimer();
+      fallbackTimerRef.current = window.setTimeout(() => {
+        fallbackTimerRef.current = null;
+        if (statusRef.current === 'calibrating') {
+          updateAvailability('unavailable');
+          updateStatus('fallback');
+          if (interactionModeRef.current !== 'touch') {
+            updateInteractionMode('idle');
+          }
+        }
+      }, delayMs);
+    },
+    [clearFallbackTimer, updateAvailability, updateInteractionMode, updateStatus]
+  );
 
   // Screen portrait / landscape orientation change handling + seamless recalibration
   useEffect(() => {
@@ -421,117 +655,131 @@ export const useDeviceOrientationRobot = ({
     };
   }, [enabled, prefersReducedMotion, resetCalibration]);
 
-  // Initialize mobile sensor capability & attach automatically when no iOS prompt is required
+  // Initialize mobile sensor capability cleanly without violating iOS user-gesture rules
   useEffect(() => {
-    if (!enabled || prefersReducedMotion) {
+    if (prefersReducedMotion) {
       detachSensorListener();
       updateStatus('inactive');
+      updateInteractionMode('reduced-motion');
+      return;
+    }
+
+    if (!enabled) {
+      detachSensorListener();
+      updateStatus('inactive');
+      updateInteractionMode('mouse');
       return;
     }
 
     if (typeof window === 'undefined' || typeof DeviceOrientationEvent === 'undefined') {
+      updateAvailability('unavailable');
+      updatePermission('not-required');
+      updateCalibrationStatus('uncalibrated');
       updateStatus('fallback');
+      updateInteractionMode('idle');
       return;
     }
 
     if (requiresExplicitPermission()) {
-      let cancelled = false;
-      const ctor = DeviceOrientationEvent as unknown as DeviceOrientationEventConstructorWithPermission;
-
-      // Probe silently: Chromium / already-authorized origins resolve 'granted' without a gesture,
-      // while iOS Safari throws NotAllowedError and cleanly reveals the minimal Enable Motion button.
-      Promise.resolve()
-        .then(() => ctor.requestPermission?.())
-        .then((perm) => {
-          if (cancelled) return;
-          if (perm === 'granted') {
-            updateStatus('calibrating');
-            attachSensorListener();
-            window.setTimeout(() => {
-              if (!cancelled && statusRef.current === 'calibrating') {
-                updateStatus('fallback');
-              }
-            }, 1500);
-          } else {
-            updateStatus('fallback');
-          }
-        })
-        .catch(() => {
-          if (!cancelled) {
-            updateStatus('needs-permission');
-          }
-        });
-
+      // iOS 13+ requires requestPermission() inside a direct user tap.
+      // Keep the robot rendering in idle/touch fallback and show the Enable Motion control.
+      updateAvailability('unknown');
+      updatePermission('needs-permission');
+      updateCalibrationStatus('uncalibrated');
+      updateStatus('needs-permission');
+      updateInteractionMode('idle');
       return () => {
-        cancelled = true;
         detachSensorListener();
       };
     }
 
+    updatePermission('not-required');
     updateStatus('calibrating');
+    updateInteractionMode('idle');
     attachSensorListener();
-
-    // If no valid non-null sensor reading arrives (e.g., sensorless tablet or blocked permission),
-    // smoothly activate touch/idle fallback while keeping listener ready if sensors wake up later.
-    const fallbackTimer = window.setTimeout(() => {
-      if (statusRef.current === 'calibrating') {
-        updateStatus('fallback');
-      }
-    }, 1500);
+    scheduleFallbackCheck(1800);
 
     return () => {
-      window.clearTimeout(fallbackTimer);
       detachSensorListener();
     };
-  }, [enabled, prefersReducedMotion, attachSensorListener, detachSensorListener, updateStatus]);
+  }, [
+    enabled,
+    prefersReducedMotion,
+    attachSensorListener,
+    detachSensorListener,
+    scheduleFallbackCheck,
+    updateAvailability,
+    updateCalibrationStatus,
+    updateInteractionMode,
+    updatePermission,
+    updateStatus,
+  ]);
 
   // Explicit iOS permission flow triggered directly by the "Enable Motion" button
   const requestMotionPermission = useCallback(async () => {
     if (typeof DeviceOrientationEvent === 'undefined') {
+      updateAvailability('unavailable');
+      updatePermission('not-required');
       updateStatus('fallback');
+      updateInteractionMode('idle');
       return;
     }
 
     const ctor = DeviceOrientationEvent as unknown as DeviceOrientationEventConstructorWithPermission;
     if (typeof ctor.requestPermission !== 'function') {
+      updatePermission('not-required');
       updateStatus('calibrating');
       attachSensorListener();
+      scheduleFallbackCheck(1800);
       return;
     }
 
     try {
       const result = await ctor.requestPermission();
       if (result === 'granted') {
+        updatePermission('granted');
         updateStatus('calibrating');
         attachSensorListener();
-        window.setTimeout(() => {
-          if (statusRef.current === 'calibrating') {
-            updateStatus('fallback');
-          }
-        }, 1500);
+        scheduleFallbackCheck(1800);
       } else {
+        updatePermission('denied');
+        updateAvailability('unavailable');
         updateStatus('fallback');
+        updateInteractionMode('idle');
       }
     } catch {
+      updatePermission('error');
       updateStatus('fallback');
+      updateInteractionMode('idle');
     }
-  }, [attachSensorListener, updateStatus]);
+  }, [
+    attachSensorListener,
+    scheduleFallbackCheck,
+    updateAvailability,
+    updateInteractionMode,
+    updatePermission,
+    updateStatus,
+  ]);
 
   // Gentle touch-drag fallback handler (preserves native vertical scrolling)
   const handleFallbackPointerMove = useCallback(
     (clientX: number, clientY: number, rect: DOMRect) => {
       if (!enabled || prefersReducedMotion || statusRef.current === 'active') return;
       if (rect.width <= 0 || rect.height <= 0) return;
+      if (!isFiniteNumber(clientX) || !isFiniteNumber(clientY)) return;
 
       const nx = clamp((clientX - (rect.left + rect.width / 2)) / (rect.width / 2), -1, 1);
       const ny = clamp((clientY - (rect.top + rect.height / 2)) / (rect.height / 2), -1, 1);
+      if (!isFiniteNumber(nx) || !isFiniteNumber(ny)) return;
+
       touchTargetRef.current = {
         x: nx * 0.85,
         y: ny * 0.7,
         activeUntil: performance.now() + 1400,
       };
+      updateInteractionMode('touch');
     },
-    [enabled, prefersReducedMotion]
+    [enabled, prefersReducedMotion, updateInteractionMode]
   );
 
   // Dedicated requestAnimationFrame interpolation loop for Head, Body, and Parallax
@@ -555,15 +803,15 @@ export const useDeviceOrientationRobot = ({
 
     const step = (now: number) => {
       const rawDt = (now - lastFrameTimeRef.current) / 1000;
-      const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+      const dt = Math.min(Math.max(isFiniteNumber(rawDt) ? rawDt : 0.016, 0.001), 0.05);
       lastFrameTimeRef.current = now;
 
       let goalX = 0;
       let goalY = 0;
 
-      if (statusRef.current === 'active') {
-        goalX = targetTiltRef.current.x;
-        goalY = targetTiltRef.current.y;
+      if (statusRef.current === 'active' && calibrationRef.current.ready) {
+        goalX = isFiniteNumber(targetTiltRef.current.x) ? targetTiltRef.current.x : 0;
+        goalY = isFiniteNumber(targetTiltRef.current.y) ? targetTiltRef.current.y : 0;
       } else {
         // Fallback: subtle idle scan blended with recent touch gesture if present
         const t = now * 0.001;
@@ -576,6 +824,9 @@ export const useDeviceOrientationRobot = ({
           goalX = touch.x * blend + idleX * (1 - blend);
           goalY = touch.y * blend + idleY * (1 - blend);
         } else {
+          if (interactionModeRef.current === 'touch') {
+            updateInteractionMode('idle');
+          }
           goalX = idleX;
           goalY = idleY;
         }
@@ -594,27 +845,46 @@ export const useDeviceOrientationRobot = ({
       const bx = bodySmoothRef.current.x;
       const by = bodySmoothRef.current.y;
 
+      let mutatedScene = false;
+
       const head = headObjRef.current;
       const baseHead = baseHeadRotRef.current;
-      if (head && baseHead) {
-        // Prevent excessive combined rotation when Head is nested inside Top part
+      if (head && baseHead && isFiniteNumber(hx) && isFiniteNumber(hy)) {
         const headShare = isHeadChildOfBodyRef.current ? 0.72 : 1.0;
-        head.rotation.y = baseHead.y + hx * settings.headMaxYaw * headShare;
-        head.rotation.x = baseHead.x + hy * settings.headMaxPitch * headShare;
-        head.rotation.z = baseHead.z - hx * settings.headMaxRoll * headShare;
+        const nextY = baseHead.y + hx * settings.headMaxYaw * headShare;
+        const nextX = baseHead.x + hy * settings.headMaxPitch * headShare;
+        const nextZ = baseHead.z - hx * settings.headMaxRoll * headShare;
+        if (isFiniteNumber(nextX) && isFiniteNumber(nextY) && isFiniteNumber(nextZ)) {
+          head.rotation.y = nextY;
+          head.rotation.x = nextX;
+          head.rotation.z = nextZ;
+          mutatedScene = true;
+        }
       }
 
       const body = bodyObjRef.current;
       const baseBody = baseBodyRotRef.current;
-      if (body && baseBody) {
-        body.rotation.y = baseBody.y + bx * settings.bodyMaxYaw;
-        body.rotation.x = baseBody.x + by * settings.bodyMaxPitch;
-        body.rotation.z = baseBody.z - bx * settings.bodyMaxRoll;
+      if (body && baseBody && isFiniteNumber(bx) && isFiniteNumber(by)) {
+        const nextY = baseBody.y + bx * settings.bodyMaxYaw;
+        const nextX = baseBody.x + by * settings.bodyMaxPitch;
+        const nextZ = baseBody.z - bx * settings.bodyMaxRoll;
+        if (isFiniteNumber(nextX) && isFiniteNumber(nextY) && isFiniteNumber(nextZ)) {
+          body.rotation.y = nextY;
+          body.rotation.x = nextX;
+          body.rotation.z = nextZ;
+          mutatedScene = true;
+        }
       }
 
-      // Depth-based background parallax (no React re-render)
-      tiltParallaxX.set(bx * settings.parallaxRangeX);
-      tiltParallaxY.set(by * settings.parallaxRangeY);
+      // Request Spline auto-mode render so mobile canvas does not freeze after TAA settles
+      if (mutatedScene) {
+        requestSplineRenderFrame(splineAppRef.current);
+      }
+
+      if (isFiniteNumber(bx) && isFiniteNumber(by)) {
+        tiltParallaxX.set(bx * settings.parallaxRangeX);
+        tiltParallaxY.set(by * settings.parallaxRangeY);
+      }
 
       rafIdRef.current = requestAnimationFrame(step);
     };
@@ -643,17 +913,57 @@ export const useDeviceOrientationRobot = ({
     settings.headMaxYaw,
     settings.parallaxRangeX,
     settings.parallaxRangeY,
+    splineAppRef,
     tiltParallaxX,
     tiltParallaxY,
+    updateInteractionMode,
   ]);
+
+  const getDiagnosticsSnapshot = useCallback((): OrientationDiagnosticsSnapshot => {
+    const telemetry = telemetryRef.current;
+    const cal = calibrationRef.current;
+    return {
+      deviceOrientationApiAvailable:
+        typeof window !== 'undefined' && typeof DeviceOrientationEvent !== 'undefined',
+      requiresExplicitPermission: requiresExplicitPermission(),
+      sensorAvailability: availabilityRef.current,
+      permissionStatus: permissionRef.current,
+      calibrationStatus: calibrationStatusRef.current,
+      motionStatus: statusRef.current,
+      interactionMode: interactionModeRef.current,
+      sensorEventCount: telemetry.sensorEventCount,
+      invalidEventCount: telemetry.invalidEventCount,
+      lastEventAgeMs:
+        telemetry.lastEventTimestamp !== null
+          ? Math.round(performance.now() - telemetry.lastEventTimestamp)
+          : null,
+      rawAlpha: telemetry.rawAlpha,
+      rawBeta: telemetry.rawBeta,
+      rawGamma: telemetry.rawGamma,
+      normalizedX: Number(targetTiltRef.current.x.toFixed(3)),
+      normalizedY: Number(targetTiltRef.current.y.toFixed(3)),
+      neutralBeta: cal.ready ? Number(cal.neutralBeta.toFixed(2)) : null,
+      neutralGamma: cal.ready ? Number(cal.neutralGamma.toFixed(2)) : null,
+      calibrationSamples: cal.samples,
+      screenAngle: screenAngleRef.current,
+      headObjectFound: headObjRef.current !== null,
+      bodyObjectFound: bodyObjRef.current !== null,
+      isHeadChildOfBody: isHeadChildOfBodyRef.current,
+      isListenerAttached: sensorListenerAttachedRef.current,
+    };
+  }, []);
 
   return {
     motionStatus,
+    sensorAvailability,
+    permissionStatus,
+    calibrationStatus,
+    interactionMode,
     requestMotionPermission,
     recalibrate: resetCalibration,
     handleFallbackPointerMove,
     tiltParallaxX,
     tiltParallaxY,
+    getDiagnosticsSnapshot,
   };
 };
-
