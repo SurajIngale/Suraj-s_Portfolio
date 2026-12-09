@@ -107,7 +107,9 @@ const HeroStaticFallback: React.FC<{ isLoading?: boolean }> = ({ isLoading = fal
 export const Hero: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
   const [introPhase, setIntroPhase] = useState<MobileIntroPhase>(getInitialIntroPhase);
-  const [shouldLoad3D, setShouldLoad3D] = useState(() => getInitialIntroPhase() === 'waiting');
+  const [shouldLoad3D, setShouldLoad3D] = useState(
+    () => typeof window !== 'undefined' && supportsWebGL() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
   const [isRobotLoaded, setIsRobotLoaded] = useState(false);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -232,14 +234,9 @@ export const Hero: React.FC = () => {
       return;
     }
 
-    if (shouldLoad3D) return;
-    const isNarrow = window.matchMedia('(max-width: 1023px)').matches;
-    const loadDelay = isNarrow ? 200 : 120;
-
-    const timer = window.setTimeout(() => {
+    if (!shouldLoad3D) {
       setShouldLoad3D(true);
-    }, loadDelay);
-    return () => window.clearTimeout(timer);
+    }
   }, [prefersReducedMotion, shouldLoad3D, introPhase, skipIntro]);
 
   const computeIntroTransform = useCallback(() => {
@@ -270,7 +267,7 @@ export const Hero: React.FC = () => {
     if (introPhase !== 'waiting') return;
     const waitCap = window.setTimeout(() => {
       skipIntro();
-    }, 3000);
+    }, 4500);
     return () => window.clearTimeout(waitCap);
   }, [introPhase, skipIntro]);
 
@@ -337,7 +334,7 @@ export const Hero: React.FC = () => {
     const timeout = window.setTimeout(() => {
       setHasLoadFailed(true);
       if (introPhase !== 'done') skipIntro();
-    }, 10000);
+    }, 25000);
     return () => window.clearTimeout(timeout);
   }, [shouldLoad3D, isRobotLoaded, introPhase, skipIntro]);
 

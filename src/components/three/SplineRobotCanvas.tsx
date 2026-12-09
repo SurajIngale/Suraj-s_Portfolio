@@ -34,7 +34,8 @@ export const SplineRobotCanvas: React.FC<SplineRobotCanvasProps> = ({
         const { Application } = await import('@splinetool/runtime');
         if (cancelled) return;
 
-        const app = new Application(canvas);
+        const wasmPath = `${import.meta.env.BASE_URL}wasm`;
+        const app = new Application(canvas, { wasmPath });
         splineApp = app;
         await app.load(sceneUrl);
 

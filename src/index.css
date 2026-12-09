@@ -55,6 +55,7 @@
   }
 
   html {
+    position: relative;
     scroll-behavior: smooth;
     scroll-padding-top: calc(4.75rem + env(safe-area-inset-top, 0px));
     font-family: 'Inter', system-ui, sans-serif;

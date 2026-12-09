@@ -435,8 +435,37 @@ export const useDeviceOrientationRobot = ({
     }
 
     if (requiresExplicitPermission()) {
-      updateStatus('needs-permission');
-      return;
+      let cancelled = false;
+      const ctor = DeviceOrientationEvent as unknown as DeviceOrientationEventConstructorWithPermission;
+
+      // Probe silently: Chromium / already-authorized origins resolve 'granted' without a gesture,
+      // while iOS Safari throws NotAllowedError and cleanly reveals the minimal Enable Motion button.
+      Promise.resolve()
+        .then(() => ctor.requestPermission?.())
+        .then((perm) => {
+          if (cancelled) return;
+          if (perm === 'granted') {
+            updateStatus('calibrating');
+            attachSensorListener();
+            window.setTimeout(() => {
+              if (!cancelled && statusRef.current === 'calibrating') {
+                updateStatus('fallback');
+              }
+            }, 1500);
+          } else {
+            updateStatus('fallback');
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            updateStatus('needs-permission');
+          }
+        });
+
+      return () => {
+        cancelled = true;
+        detachSensorListener();
+      };
     }
 
     updateStatus('calibrating');

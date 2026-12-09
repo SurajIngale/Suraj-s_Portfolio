@@ -8,7 +8,7 @@ export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
   optimizeDeps: {
-    exclude: ['lucide-react'],
+    exclude: ['lucide-react', '@splinetool/runtime'],
   },
   build: {
     rollupOptions: {
