@@ -30,13 +30,19 @@
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
 
-    <!-- Preload critical 3D robot scene and WASM decoder in parallel with app bundle -->
+    <!-- Preload instant transparent robot preview + background 3D scene & WASM -->
+    <link
+      rel="preload"
+      href="%BASE_URL%images/robot-preview.webp"
+      as="image"
+      type="image/webp"
+      fetchpriority="high"
+    />
     <link
       rel="preload"
       href="%BASE_URL%scenes/nexbot.splinecode"
       as="fetch"
       crossorigin="anonymous"
-      fetchpriority="high"
     />
     <link
       rel="preload"

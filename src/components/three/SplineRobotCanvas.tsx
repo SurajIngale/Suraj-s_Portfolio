@@ -219,18 +219,20 @@ export const SplineRobotCanvas: React.FC<SplineRobotCanvasProps> = ({
           return;
         }
 
-        // Cap mobile WebGL pixel ratio at 2x to keep fillrate fast on 3x/4x mobile displays
+        // Cap adaptive mobile WebGL pixel ratio to keep fillrate fast on 3x/4x displays
         const isMobileDevice =
           typeof navigator !== 'undefined' &&
           /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
         const internalApp = app as unknown as {
           _renderer?: { setPixelRatio?: (dpr: number) => void; getPixelRatio?: () => number };
+          _resize?: () => void;
         };
         if (isMobileDevice && internalApp._renderer?.setPixelRatio) {
-          const cappedDpr = Math.min(window.devicePixelRatio || 1, 2);
+          const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.75);
           const currentDpr = internalApp._renderer.getPixelRatio?.() ?? cappedDpr;
           if (currentDpr > cappedDpr) {
             internalApp._renderer.setPixelRatio(cappedDpr);
+            internalApp._resize?.();
           }
         }
 
@@ -252,7 +254,14 @@ export const SplineRobotCanvas: React.FC<SplineRobotCanvasProps> = ({
         setLoadStatus('loaded');
         setRenderStatus('rendering');
         requestSplineRenderFrame(app);
-        onLoadRef.current(app);
+
+        // Wait one animation frame so the first WebGL composite frame is painted
+        // before crossfading out the static robot preview.
+        requestAnimationFrame(() => {
+          if (!cancelled) {
+            onLoadRef.current(app);
+          }
+        });
       } catch (err) {
         if (!cancelled) {
           const message = err instanceof Error ? err.message : 'Failed to load Spline scene';

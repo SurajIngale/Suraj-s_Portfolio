@@ -81,21 +81,21 @@ export interface OrientationRobotConfig {
 }
 
 export const DEFAULT_ORIENTATION_CONFIG: OrientationRobotConfig = {
-  deadZoneDeg: 2.0,
-  maxTiltDeg: 26,
-  sensitivityX: 1.05,
-  sensitivityY: 0.95,
-  headDamping: 9.5,
-  bodyDamping: 5.2,
-  parallaxDamping: 6.4,
-  headMaxYaw: 0.31,
-  headMaxPitch: 0.24,
-  headMaxRoll: 0.07,
-  bodyMaxYaw: 0.065,
-  bodyMaxPitch: 0.045,
-  bodyMaxRoll: 0.025,
-  parallaxRangeX: 10,
-  parallaxRangeY: 8,
+  deadZoneDeg: 1.0,
+  maxTiltDeg: 15,
+  sensitivityX: 1.15,
+  sensitivityY: 1.1,
+  headDamping: 10.5,
+  bodyDamping: 5.8,
+  parallaxDamping: 7.2,
+  headMaxYaw: 0.33,
+  headMaxPitch: 0.25,
+  headMaxRoll: 0.08,
+  bodyMaxYaw: 0.07,
+  bodyMaxPitch: 0.05,
+  bodyMaxRoll: 0.03,
+  parallaxRangeX: 12,
+  parallaxRangeY: 10,
 };
 
 interface EulerSnapshot {

@@ -38,6 +38,7 @@ const RobotDebugPanel = lazy(() =>
 
 const SPLINE_SCENE_PATH = `${import.meta.env.BASE_URL}scenes/nexbot.splinecode`;
 const SPLINE_WASM_PATH = `${import.meta.env.BASE_URL}wasm`;
+const ROBOT_PREVIEW_PATH = `${import.meta.env.BASE_URL}images/robot-preview.webp`;
 const MAX_RECOVERY_ATTEMPTS = 1;
 
 const isDebugQueryEnabled = (): boolean => {
@@ -63,48 +64,6 @@ const supportsWebGL = (): boolean => {
 if (typeof window !== 'undefined' && supportsWebGL()) {
   preloadSplineAssets(SPLINE_SCENE_PATH, SPLINE_WASM_PATH);
 }
-
-const HeroStaticFallback: React.FC = () => (
-  <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-line bg-surface-secondary/75 p-5 sm:rounded-3xl sm:p-8">
-    <div className="blueprint-grid pointer-events-none absolute inset-0 opacity-70" />
-    <div
-      className="pointer-events-none absolute inset-0 opacity-50 dark:opacity-35"
-      style={{
-        backgroundImage:
-          'radial-gradient(circle at 30% 30%, rgb(var(--accent-primary) / 0.18), transparent 62%)',
-      }}
-    />
-    <div className="relative z-10 w-full max-w-sm space-y-3.5 sm:space-y-4">
-      <div className="flex items-center justify-between border-b border-line pb-2.5 sm:pb-3">
-        <span className="font-mono text-[11px] font-medium text-accent sm:text-xs">
-          SYSTEM // ARCHITECTURE
-        </span>
-        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted sm:text-xs">
-          <span className="h-2 w-2 rounded-full bg-domain-emerald" />
-          Active
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-2.5 font-mono text-[11px] sm:gap-3 sm:text-xs">
-        <div className="rounded-xl border border-line bg-surface p-3 shadow-sm sm:p-3.5">
-          <p className="text-ink-muted">Frontend</p>
-          <p className="mt-1 font-semibold text-ink">React · TS</p>
-        </div>
-        <div className="rounded-xl border border-line bg-surface p-3 shadow-sm sm:p-3.5">
-          <p className="text-ink-muted">Backend</p>
-          <p className="mt-1 font-semibold text-ink">Node · Golang</p>
-        </div>
-        <div className="rounded-xl border border-line bg-surface p-3 shadow-sm sm:p-3.5">
-          <p className="text-ink-muted">Database</p>
-          <p className="mt-1 font-semibold text-ink">PostgreSQL · Redis</p>
-        </div>
-        <div className="rounded-xl border border-line bg-surface p-3 shadow-sm sm:p-3.5">
-          <p className="text-ink-muted">Security</p>
-          <p className="mt-1 font-semibold text-ink">JWT · RBAC</p>
-        </div>
-      </div>
-    </div>
-  </div>
-);
 
 export const Hero: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
@@ -134,21 +93,23 @@ export const Hero: React.FC = () => {
     target: heroRef,
     offset: ['start start', 'end start'],
   });
-  const decorParallaxY = useTransform(scrollYProgress, [0, 1], [0, 48]);
+  const decorParallaxY = useTransform(scrollYProgress, [0, 1], [0, 42]);
+  const gridScrollY = useTransform(scrollYProgress, [0, 1], [0, 16]);
+  const stageScrollY = useTransform(scrollYProgress, [0, 1], [0, isDesktopViewport ? 10 : 6]);
   const cardBackendY = useTransform(
     scrollYProgress,
     [0, 1],
-    [0, isDesktopViewport ? -14 : -5]
+    [0, isDesktopViewport ? -16 : -8]
   );
   const cardFrontendY = useTransform(
     scrollYProgress,
     [0, 1],
-    [0, isDesktopViewport ? -22 : -7]
+    [0, isDesktopViewport ? -24 : -11]
   );
   const cardDatabaseY = useTransform(
     scrollYProgress,
     [0, 1],
-    [0, isDesktopViewport ? -10 : -4]
+    [0, isDesktopViewport ? -12 : -6]
   );
 
   // Shared motion controller: desktop mouse, mobile gyroscope, or touch/idle fallback
@@ -171,34 +132,39 @@ export const Hero: React.FC = () => {
     isRobotLoaded,
   });
 
-  // Scale parallax amplitude by viewport size so mobile stays subtle without edge exposure
-  const depthScale = isDesktopViewport ? 1 : isTabletViewport ? 0.9 : 0.78;
+  // Retain noticeable depth separation on phones while keeping edges safely overscanned
+  const depthScale = isDesktopViewport ? 1 : isTabletViewport ? 0.95 : 0.9;
 
-  // Multi-layer depth parallax derived from the single shared normalized motion controller:
-  // 1) Distant background (grain texture): 3-5px
-  const distantBgX = useTransform(motionX, (v) => -v * 4 * depthScale);
-  const distantBgY = useTransform(motionY, (v) => -v * 3 * depthScale);
-  // 2) Background grids & patterns: 5-8px
-  const gridBgX = useTransform(motionX, (v) => -v * 6.5 * depthScale);
-  const gridBgY = useTransform(motionY, (v) => -v * 5.5 * depthScale);
-  const stagePatternX = useTransform(motionX, (v) => -v * 7.5 * depthScale);
-  const stagePatternY = useTransform(motionY, (v) => -v * 6 * depthScale);
-  // 3) Ambient gradient & lighting: 6-10px
-  const ambientBgX = useTransform(motionX, (v) => -v * 8.5 * depthScale);
-  const ambientBgY = useTransform(motionY, (v) => -v * 7.5 * depthScale);
-  const stageGlowX = useTransform(motionX, (v) => -v * 9.5 * depthScale);
-  const stageGlowY = useTransform(motionY, (v) => -v * 8 * depthScale);
-  // 4) Recessed hero stage container 3D rotation: 1-2 degrees
-  const stageRotateY = useTransform(motionX, (v) => v * 1.6 * depthScale);
-  const stageRotateX = useTransform(motionY, (v) => -v * 1.3 * depthScale);
-  // 5) Floating & foreground decorative skill cards (closer = stronger, same-direction depth):
-  //    Frontend (mid floating): 8-15px | Backend & Database (foreground): 12-20px
-  const cardBackendX = useTransform(motionX, (v) => v * 13 * depthScale);
-  const cardBackendParallaxY = useTransform(motionY, (v) => v * 10 * depthScale);
-  const cardFrontendX = useTransform(motionX, (v) => v * 10 * depthScale);
-  const cardFrontendParallaxY = useTransform(motionY, (v) => v * 8 * depthScale);
-  const cardDatabaseX = useTransform(motionX, (v) => v * 16 * depthScale);
-  const cardDatabaseParallaxY = useTransform(motionY, (v) => v * 12 * depthScale);
+  // 1) Background gradient (minimal: 2-4px)
+  const bgGradientX = useTransform(motionX, (v) => -v * 3.5 * depthScale);
+  const bgGradientY = useTransform(motionY, (v) => -v * 2.5 * depthScale);
+  // 2) Background dot/grid patterns (subtle: 5-8px)
+  const gridPatternX = useTransform(motionX, (v) => -v * 6.5 * depthScale);
+  const gridPatternY = useTransform(motionY, (v) => -v * 5.5 * depthScale);
+  const stageDotX = useTransform(motionX, (v) => -v * 7.5 * depthScale);
+  const stageDotY = useTransform(motionY, (v) => -v * 6.5 * depthScale);
+  // 3) Background glass container (moderate: 8-12px + subtle 3D perspective tilt)
+  const glassFrameX = useTransform(motionX, (v) => -v * 10 * depthScale);
+  const glassFrameY = useTransform(motionY, (v) => -v * 8.5 * depthScale);
+  const stageRotateY = useTransform(motionX, (v) => v * 1.8 * depthScale);
+  const stageRotateX = useTransform(motionY, (v) => -v * 1.4 * depthScale);
+  // 4) 3D robot / preview foreground separation
+  const robotLayerX = useTransform(motionX, (v) => v * 4.5 * depthScale);
+  const robotLayerY = useTransform(motionY, (v) => v * 3.5 * depthScale);
+  // 5) Floating engineering cards (noticeable: 14-20px)
+  const cardBackendX = useTransform(motionX, (v) => v * 16 * depthScale);
+  const cardBackendParallaxY = useTransform(motionY, (v) => v * 13 * depthScale);
+  const cardFrontendX = useTransform(motionX, (v) => v * 14 * depthScale);
+  const cardFrontendParallaxY = useTransform(motionY, (v) => v * 11 * depthScale);
+  const cardDatabaseX = useTransform(motionX, (v) => v * 19 * depthScale);
+  const cardDatabaseParallaxY = useTransform(motionY, (v) => v * 15 * depthScale);
+  // 6) Foreground lighting & ambient shadows (dynamic specular depth)
+  const auraLightX = useTransform(motionX, (v) => -v * 9 * depthScale);
+  const auraLightY = useTransform(motionY, (v) => -v * 7 * depthScale);
+  const stageLightX = useTransform(motionX, (v) => v * 8 * depthScale);
+  const stageLightY = useTransform(motionY, (v) => v * 6 * depthScale);
+  const foregroundSheenX = useTransform(motionX, (v) => v * 11 * depthScale);
+  const foregroundSheenY = useTransform(motionY, (v) => v * 8 * depthScale);
 
   useEffect(() => {
     const touchMq = window.matchMedia('(hover: none), (pointer: coarse)');
@@ -471,17 +437,22 @@ export const Hero: React.FC = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-20 overflow-hidden"
       >
-        {/* Background grid pattern (5-8px depth layer) */}
+        {/* Background dot/grid pattern (5-8px depth layer + subtle scroll parallax) */}
         <motion.div
-          style={prefersReducedMotion ? undefined : { x: gridBgX, y: gridBgY }}
-          className="blueprint-grid absolute -inset-5 [mask-image:radial-gradient(ellipse_80%_75%_at_50%_30%,#000_45%,transparent_100%)]"
-        />
-        {/* Distant grain texture (3-5px depth layer) */}
+          style={prefersReducedMotion ? undefined : { y: gridScrollY }}
+          className="absolute inset-0"
+        >
+          <motion.div
+            style={prefersReducedMotion ? undefined : { x: gridPatternX, y: gridPatternY }}
+            className="blueprint-grid absolute -inset-5 [mask-image:radial-gradient(ellipse_80%_75%_at_50%_30%,#000_45%,transparent_100%)]"
+          />
+        </motion.div>
+        {/* Subtle grain texture */}
         <motion.div
-          style={prefersReducedMotion ? undefined : { x: distantBgX, y: distantBgY }}
+          style={prefersReducedMotion ? undefined : { x: bgGradientX, y: bgGradientY }}
           className="grain-overlay absolute -inset-4 opacity-[0.03] dark:opacity-[0.04]"
         />
-        {/* Ambient gradient & lighting (6-10px depth layer + scroll parallax) */}
+        {/* Background gradient (minimal 2-4px depth layer + scroll parallax) */}
         <motion.div
           style={prefersReducedMotion ? undefined : { y: decorParallaxY }}
           className="absolute inset-x-0 top-0 h-[540px] opacity-70 dark:opacity-50"
@@ -494,8 +465,8 @@ export const Hero: React.FC = () => {
                       'radial-gradient(ellipse 68% 54% at 68% 22%, rgb(var(--accent-primary) / 0.14), transparent 68%), radial-gradient(ellipse 46% 42% at 20% 18%, rgb(var(--domain-sky) / 0.09), transparent 65%)',
                   }
                 : {
-                    x: ambientBgX,
-                    y: ambientBgY,
+                    x: bgGradientX,
+                    y: bgGradientY,
                     background:
                       'radial-gradient(ellipse 68% 54% at 68% 22%, rgb(var(--accent-primary) / 0.14), transparent 68%), radial-gradient(ellipse 46% 42% at 20% 18%, rgb(var(--domain-sky) / 0.09), transparent 65%)',
                   }
@@ -638,62 +609,66 @@ export const Hero: React.FC = () => {
               onPointerMove={handleStagePointerMove}
               className="relative mx-auto h-[310px] w-full max-w-[340px] sm:h-[370px] sm:max-w-[430px] lg:h-[460px] lg:max-w-none"
             >
-              {shouldLoad3D && !hasLoadFailed ? (
-                <div className="relative h-full w-full">
-                  {/* Subtle Dark Mode Ambient Aura behind upper breakout silhouette (ambient depth) */}
-                  <motion.div
-                    aria-hidden="true"
-                    style={prefersReducedMotion ? undefined : { x: stageGlowX, y: stageGlowY }}
-                    className="pointer-events-none absolute -inset-x-4 -top-10 bottom-2 z-0 sm:-inset-x-6 sm:-top-10"
-                  >
-                    <div
-                      className="h-full w-full opacity-0 transition-opacity duration-300 dark:opacity-100"
-                      style={{
-                        background:
-                          'radial-gradient(ellipse 68% 64% at 50% 38%, rgba(45, 212, 191, 0.22), rgba(148, 163, 184, 0.16) 44%, transparent 76%)',
-                      }}
-                    />
-                  </motion.div>
+              <div className="relative h-full w-full">
+                {/* Ambient Dark Mode Aura behind upper breakout silhouette */}
+                <motion.div
+                  aria-hidden="true"
+                  style={prefersReducedMotion ? undefined : { x: auraLightX, y: auraLightY }}
+                  className="pointer-events-none absolute -inset-x-4 -top-10 bottom-2 z-0 sm:-inset-x-6 sm:-top-10"
+                >
+                  <div
+                    className="h-full w-full opacity-0 transition-opacity duration-300 dark:opacity-100"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 68% 64% at 50% 38%, rgba(45, 212, 191, 0.22), rgba(148, 163, 184, 0.16) 44%, transparent 76%)',
+                    }}
+                  />
+                </motion.div>
 
-                  {/* Layer 1 (Back): Recessed Studio Frame with 1-2deg 3D container tilt & multi-depth backdrop */}
+                {/* Layer 1 (Back): Glass Studio Frame (8-12px independent movement + 3D tilt) */}
+                <motion.div
+                  aria-hidden="true"
+                  style={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          x: glassFrameX,
+                          y: glassFrameY,
+                          rotateX: stageRotateX,
+                          rotateY: stageRotateY,
+                          transformPerspective: 1000,
+                        }
+                  }
+                  className="absolute inset-x-3 bottom-0 top-10 z-10 sm:inset-x-4 sm:top-12 lg:inset-x-6 lg:top-14"
+                >
                   <motion.div
-                    aria-hidden="true"
-                    style={
-                      prefersReducedMotion
-                        ? undefined
-                        : {
-                            rotateX: stageRotateX,
-                            rotateY: stageRotateY,
-                            transformPerspective: 1000,
-                          }
-                    }
-                    className={`absolute inset-x-3 bottom-0 top-10 z-10 overflow-hidden rounded-2xl border bg-gradient-to-b from-slate-100/95 to-slate-200/75 shadow-card transition-colors duration-300 dark:from-slate-800/90 dark:via-slate-800/95 dark:to-slate-900 sm:inset-x-4 sm:top-12 sm:rounded-3xl lg:inset-x-6 lg:top-14 ${
+                    style={prefersReducedMotion ? undefined : { y: stageScrollY }}
+                    className={`relative h-full w-full overflow-hidden rounded-2xl border bg-gradient-to-b from-slate-100/95 to-slate-200/75 shadow-card backdrop-blur-sm transition-colors duration-300 dark:from-slate-800/90 dark:via-slate-800/95 dark:to-slate-900 sm:rounded-3xl ${
                       isTouchOrbitActive
                         ? 'border-accent/60 ring-1 ring-accent/25'
                         : 'border-line-strong/80'
                     }`}
                   >
-                    {/* Pattern layer (5-8px) */}
+                    {/* Inner dot pattern (5-8px depth layer) */}
                     <motion.div
-                      style={prefersReducedMotion ? undefined : { x: stagePatternX, y: stagePatternY }}
+                      style={prefersReducedMotion ? undefined : { x: stageDotX, y: stageDotY }}
                       className="pointer-events-none absolute -inset-5"
                     >
                       <div className="dot-matrix absolute inset-0 opacity-25 dark:opacity-20" />
                     </motion.div>
-                    {/* Lighting layer (6-10px) */}
+
+                    {/* Studio radial lighting & shadow depth */}
                     <motion.div
-                      style={prefersReducedMotion ? undefined : { x: stageGlowX, y: stageGlowY }}
+                      style={prefersReducedMotion ? undefined : { x: stageLightX, y: stageLightY }}
                       className="pointer-events-none absolute -inset-5"
                     >
-                      {/* Light mode studio glow */}
                       <div
                         className="absolute inset-0 opacity-85 transition-opacity duration-300 dark:opacity-0"
                         style={{
                           background:
-                            'radial-gradient(circle at 50% 40%, rgba(15, 118, 110, 0.14), transparent 72%)',
+                            'radial-gradient(circle at 50% 40%, rgba(15, 118, 110, 0.16), transparent 72%)',
                         }}
                       />
-                      {/* Dark mode calibrated studio spotlight to preserve multiply robot contrast */}
                       <div
                         className="absolute inset-0 opacity-0 transition-opacity duration-300 dark:opacity-100"
                         style={{
@@ -703,31 +678,47 @@ export const Hero: React.FC = () => {
                       />
                     </motion.div>
 
-                    {/* Seamless studio silhouette placeholder until the first 3D frame renders */}
-                    <div
-                      className={`pointer-events-none absolute inset-0 flex items-end justify-center transition-opacity duration-300 ${
-                        isRobotLoaded ? 'opacity-0' : 'opacity-100'
-                      }`}
+                    {/* Dynamic foreground specular highlight & shadow vignette */}
+                    <motion.div
+                      style={
+                        prefersReducedMotion
+                          ? undefined
+                          : { x: foregroundSheenX, y: foregroundSheenY }
+                      }
+                      className="pointer-events-none absolute -inset-6"
                     >
-                      <svg
-                        viewBox="0 0 220 240"
-                        className="h-[88%] w-auto translate-y-2 text-slate-400/35 dark:text-slate-300/20"
-                        fill="currentColor"
-                      >
-                        <rect x="64" y="34" width="92" height="68" rx="28" />
-                        <rect x="78" y="52" width="64" height="30" rx="14" className="opacity-45" />
-                        <rect x="96" y="102" width="28" height="14" rx="6" />
-                        <path d="M52 146c0-20 16-34 36-34h44c20 0 36 14 36 34v78H52v-78z" />
-                      </svg>
-                    </div>
+                      <div
+                        className="absolute inset-0 opacity-65 dark:opacity-35"
+                        style={{
+                          background:
+                            'radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.45), transparent 48%), radial-gradient(circle at 74% 84%, rgba(15, 23, 42, 0.14), transparent 55%)',
+                        }}
+                      />
+                    </motion.div>
                   </motion.div>
+                </motion.div>
 
-                  {/* Layer 2 (Foreground Breakout): 3D Spline Canvas */}
-                  <div
-                    className={`pointer-events-none absolute -inset-x-2 -top-8 bottom-0 z-20 origin-center mix-blend-multiply [clip-path:inset(-160px_-80px_0px_-80px)] sm:-inset-x-4 sm:-top-10 lg:-inset-x-10 lg:-top-12 lg:overflow-hidden lg:rounded-b-3xl lg:[clip-path:none] ${
-                      isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''
+                {/* Layer 2 (Foreground Breakout): Transparent WebP Robot Preview -> Crossfades to 3D Canvas */}
+                <motion.div
+                  style={prefersReducedMotion ? undefined : { x: robotLayerX, y: robotLayerY }}
+                  className={`pointer-events-none absolute -inset-x-2 -top-8 bottom-0 z-20 origin-center [clip-path:inset(-160px_-80px_0px_-80px)] sm:-inset-x-4 sm:-top-10 lg:-inset-x-10 lg:-top-12 lg:overflow-hidden lg:rounded-b-3xl lg:[clip-path:none] ${
+                    isTouchDevice && isTouchOrbitActive ? 'touch-none' : ''
+                  }`}
+                >
+                  {/* Instant transparent preview matching exact 3D pose; retained as fallback if WebGL fails */}
+                  <img
+                    src={ROBOT_PREVIEW_PATH}
+                    alt="Interactive 3D Robot"
+                    width={750}
+                    height={690}
+                    fetchPriority="high"
+                    decoding="async"
+                    className={`pointer-events-none absolute inset-0 h-full w-full origin-center object-contain scale-[1.32] translate-y-7 transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
+                      shouldLoad3D && !hasLoadFailed && isRobotLoaded ? 'opacity-0' : 'opacity-100'
                     }`}
-                  >
+                  />
+
+                  {shouldLoad3D && !hasLoadFailed && (
                     <SplineRobotCanvas
                       sceneUrl={SPLINE_SCENE_PATH}
                       recoveryKey={recoveryAttempt}
@@ -739,14 +730,19 @@ export const Hero: React.FC = () => {
                       onContextLost={handleWebGLContextLost}
                       onContextRestored={handleWebGLContextRestored}
                       diagnosticsRef={canvasDiagnosticsRef}
-                      className={`block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
+                      className={`relative block h-full w-full origin-center outline-none scale-[1.32] translate-y-7 transition-opacity duration-300 sm:scale-[1.3] sm:translate-y-7 lg:scale-[1.28] lg:translate-y-6 ${
                         isRobotLoaded ? 'opacity-100' : 'opacity-0'
                       } ${allowIframePointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
                     />
-                  </div>
+                  )}
+                </motion.div>
 
-                  {/* Touch-safe tap-to-interact layer on mobile/tablet: vertical swipes scroll natively, tap activates direct 3D touch */}
-                  {isTouchDevice && isRobotLoaded && !isTouchOrbitActive && (
+                {/* Touch-safe tap-to-interact layer on mobile/tablet: vertical swipes scroll natively, tap activates direct 3D touch */}
+                {shouldLoad3D &&
+                  !hasLoadFailed &&
+                  isTouchDevice &&
+                  isRobotLoaded &&
+                  !isTouchOrbitActive && (
                     <div
                       aria-hidden="true"
                       onPointerDown={handleTouchGuardDown}
@@ -755,114 +751,114 @@ export const Hero: React.FC = () => {
                     />
                   )}
 
-                  {/* Layer 3 (Front Lip): Matches 3D container tilt while robot emerges in front */}
+                {/* Layer 3 (Front Lip): Locked to glass container while robot emerges in front */}
+                <motion.div
+                  aria-hidden="true"
+                  style={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          x: glassFrameX,
+                          y: glassFrameY,
+                          rotateX: stageRotateX,
+                          rotateY: stageRotateY,
+                          transformPerspective: 1000,
+                        }
+                  }
+                  className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-5 sm:inset-x-4 sm:h-6 lg:inset-x-6 lg:h-7"
+                >
                   <motion.div
-                    aria-hidden="true"
-                    style={
-                      prefersReducedMotion
-                        ? undefined
-                        : {
-                            rotateX: stageRotateX,
-                            rotateY: stageRotateY,
-                            transformPerspective: 1000,
-                          }
-                    }
-                    className="pointer-events-none absolute inset-x-3 bottom-0 z-30 h-5 rounded-b-2xl border-x border-b border-line-strong/85 bg-transparent sm:inset-x-4 sm:h-6 sm:rounded-b-3xl lg:inset-x-6 lg:h-7 lg:bg-gradient-to-t lg:from-slate-200/95 lg:via-slate-100/45 lg:to-transparent lg:dark:from-slate-900 lg:dark:via-slate-900/75 lg:dark:to-transparent"
+                    style={prefersReducedMotion ? undefined : { y: stageScrollY }}
+                    className="h-full w-full rounded-b-2xl border-x border-b border-line-strong/85 bg-transparent sm:rounded-b-3xl lg:bg-gradient-to-t lg:from-slate-200/95 lg:via-slate-100/45 lg:to-transparent lg:dark:from-slate-900 lg:dark:via-slate-900/75 lg:dark:to-transparent"
                   />
+                </motion.div>
 
-                  {/* Asymmetric Floating Skill Cards positioned around the robot perimeter */}
-                  {skillCards.map((card, index) => {
-                    const CardIcon = card.Icon;
+                {/* Floating Engineering Cards (14-20px independent depth parallax + scroll parallax) */}
+                {skillCards.map((card, index) => {
+                  const CardIcon = card.Icon;
 
-                    return (
+                  return (
+                    <motion.div
+                      key={card.id}
+                      aria-hidden="true"
+                      initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94 }}
+                      animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.4, delay: 0.15 + index * 0.06, ease: MOTION_EASE }}
+                      style={prefersReducedMotion ? undefined : { y: card.scrollY }}
+                      className={`absolute z-30 ${card.positionClass} ${
+                        isTouchDevice ? 'pointer-events-none' : 'pointer-events-auto'
+                      }`}
+                    >
                       <motion.div
-                        key={card.id}
-                        aria-hidden="true"
-                        initial={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94 }}
-                        animate={prefersReducedMotion ? undefined : { opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.4, delay: 0.15 + index * 0.06, ease: MOTION_EASE }}
-                        style={prefersReducedMotion ? undefined : { y: card.scrollY }}
-                        className={`absolute z-30 ${card.positionClass} ${
-                          isTouchDevice ? 'pointer-events-none' : 'pointer-events-auto'
-                        }`}
+                        style={prefersReducedMotion ? undefined : { x: card.px, y: card.py }}
                       >
-                        <motion.div
-                          style={
-                            prefersReducedMotion
-                              ? undefined
-                              : { x: card.px, y: card.py }
-                          }
+                        <div
+                          className={`${card.floatClass} flex items-center gap-1.5 rounded-lg border border-line-strong/75 bg-surface-elevated/85 px-1.5 py-1 shadow-card backdrop-blur-md transition-all duration-300 sm:gap-2 sm:rounded-xl sm:px-2.5 sm:py-1.5 lg:gap-2.5 lg:rounded-2xl lg:px-3 lg:py-2 lg:hover:-translate-y-0.5 lg:hover:shadow-card-hover ${card.hoverBorder}`}
                         >
-                          <div
-                            className={`${card.floatClass} flex items-center gap-1.5 rounded-lg border border-line-strong/75 bg-surface-elevated/85 px-1.5 py-1 shadow-card backdrop-blur-md transition-all duration-300 sm:gap-2 sm:rounded-xl sm:px-2.5 sm:py-1.5 lg:gap-2.5 lg:rounded-2xl lg:px-3 lg:py-2 lg:hover:-translate-y-0.5 lg:hover:shadow-card-hover ${card.hoverBorder}`}
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-md border sm:h-6 sm:w-6 sm:rounded-lg lg:h-7 lg:w-7 ${card.iconBg}`}
                           >
-                            <span
-                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-md border sm:h-6 sm:w-6 sm:rounded-lg lg:h-7 lg:w-7 ${card.iconBg}`}
-                            >
-                              <CardIcon
-                                className="h-2.5 w-2.5 sm:h-3 sm:w-3 lg:h-3.5 lg:w-3.5"
-                                aria-hidden="true"
-                              />
-                            </span>
-                            <div className="min-w-0 leading-tight">
-                              <p className="whitespace-nowrap font-display text-[9px] font-semibold leading-[1.15] text-ink sm:text-[11px] lg:text-xs">
-                                {card.title}
-                              </p>
-                              <p className="whitespace-nowrap font-mono text-[8px] leading-[1.15] text-ink-muted sm:text-[9px] lg:text-[10px]">
-                                {card.stack}
-                              </p>
-                            </div>
+                            <CardIcon
+                              className="h-2.5 w-2.5 sm:h-3 sm:w-3 lg:h-3.5 lg:w-3.5"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <div className="min-w-0 leading-tight">
+                            <p className="whitespace-nowrap font-display text-[9px] font-semibold leading-[1.15] text-ink sm:text-[11px] lg:text-xs">
+                              {card.title}
+                            </p>
+                            <p className="whitespace-nowrap font-mono text-[8px] leading-[1.15] text-ink-muted sm:text-[9px] lg:text-[10px]">
+                              {card.stack}
+                            </p>
                           </div>
-                        </motion.div>
+                        </div>
                       </motion.div>
-                    );
-                  })}
+                    </motion.div>
+                  );
+                })}
 
-                  {/* Scroll-safe Touch Interaction & iOS Motion Permission Controls positioned bottom-left */}
-                  {isTouchDevice && isRobotLoaded ? (
-                    <div className="absolute bottom-2.5 left-4 z-30 flex flex-col items-start gap-1.5 sm:bottom-3.5 sm:left-6">
-                      {requiresPermission && permissionStatus === 'needs-permission' && (
-                        <button
-                          type="button"
-                          onClick={() => void requestMotionPermission()}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-accent/45 bg-surface-elevated/95 px-2.5 py-1 font-mono text-[10px] font-medium text-accent shadow-sm backdrop-blur-sm transition-colors active:scale-[0.98] hover:border-accent hover:bg-accent hover:text-white dark:hover:text-slate-950 sm:min-h-[36px] sm:px-3 sm:text-[11px]"
-                        >
-                          <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span>Enable Motion</span>
-                        </button>
-                      )}
+                {/* Scroll-safe Touch Interaction & iOS Motion Permission Controls positioned bottom-left */}
+                {shouldLoad3D && !hasLoadFailed && isTouchDevice && isRobotLoaded ? (
+                  <div className="absolute bottom-2.5 left-4 z-30 flex flex-col items-start gap-1.5 sm:bottom-3.5 sm:left-6">
+                    {requiresPermission && permissionStatus === 'needs-permission' && (
                       <button
                         type="button"
-                        onClick={() => setIsTouchOrbitActive((prev) => !prev)}
-                        aria-pressed={isTouchOrbitActive}
-                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium shadow-sm transition-colors sm:min-h-[36px] sm:px-3 sm:text-[11px] ${
-                          isTouchOrbitActive
-                            ? 'border-accent/50 bg-accent text-white dark:text-slate-950'
-                            : 'border-line-strong/85 bg-surface-elevated/95 text-ink-secondary hover:text-ink'
-                        }`}
+                        onClick={() => void requestMotionPermission()}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-accent/45 bg-surface-elevated/95 px-2.5 py-1 font-mono text-[10px] font-medium text-accent shadow-sm backdrop-blur-sm transition-colors active:scale-[0.98] hover:border-accent hover:bg-accent hover:text-white dark:hover:text-slate-950 sm:min-h-[36px] sm:px-3 sm:text-[11px]"
                       >
-                        {isTouchOrbitActive ? (
-                          <>
-                            <Lock className="h-3 w-3" aria-hidden="true" />
-                            <span>Lock to Scroll</span>
-                          </>
-                        ) : (
-                          <>
-                            <Hand className="h-3 w-3 text-accent" aria-hidden="true" />
-                            <span>Interact 3D</span>
-                          </>
-                        )}
+                        <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Enable Motion</span>
                       </button>
-                    </div>
-                  ) : isRobotLoaded ? (
-                    <span className="pointer-events-none absolute bottom-2.5 right-5 z-30 rounded-full border border-line-strong/80 bg-surface-elevated/90 px-3 py-1 font-mono text-[11px] font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:bottom-3.5 sm:right-7 lg:right-10">
-                      Interactive 3D
-                    </span>
-                  ) : null}
-                </div>
-              ) : (
-                <HeroStaticFallback />
-              )}
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsTouchOrbitActive((prev) => !prev)}
+                      aria-pressed={isTouchOrbitActive}
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium shadow-sm transition-colors sm:min-h-[36px] sm:px-3 sm:text-[11px] ${
+                        isTouchOrbitActive
+                          ? 'border-accent/50 bg-accent text-white dark:text-slate-950'
+                          : 'border-line-strong/85 bg-surface-elevated/95 text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      {isTouchOrbitActive ? (
+                        <>
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          <span>Lock to Scroll</span>
+                        </>
+                      ) : (
+                        <>
+                          <Hand className="h-3 w-3 text-accent" aria-hidden="true" />
+                          <span>Interact 3D</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ) : shouldLoad3D && !hasLoadFailed && isRobotLoaded ? (
+                  <span className="pointer-events-none absolute bottom-2.5 right-5 z-30 rounded-full border border-line-strong/80 bg-surface-elevated/90 px-3 py-1 font-mono text-[11px] font-medium text-ink-secondary shadow-sm backdrop-blur-sm sm:bottom-3.5 sm:right-7 lg:right-10">
+                    Interactive 3D
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
